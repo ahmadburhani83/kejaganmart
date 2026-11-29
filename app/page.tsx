@@ -41,6 +41,14 @@ import {
   canUserShop,
   UserSession
 } from '@/lib/auth';
+import {
+  getVillageDusuns,
+  getAdminWhatsApp,
+  getKilatDesaSchedule,
+  getKilatDesaItems,
+  KilatDesaItem,
+  KilatDesaSchedule
+} from '@/lib/villageSettings';
 
 interface Product {
   id: number;
@@ -213,9 +221,17 @@ export default function HomePage() {
   // Countdown Flash Sale Timer (Simulasi Shopee)
   const [timeLeft, setTimeLeft] = useState({ hours: '02', minutes: '45', seconds: '18' });
 
+  // Master Dusun & Kilat Desa Dinamis
+  const [dusuns, setDusuns] = useState<string[]>(['Dusun Kejagan', 'Dusun Krajan', 'Dusun Kulon']);
+  const [kilatSchedule, setKilatSchedule] = useState<KilatDesaSchedule>(getKilatDesaSchedule());
+  const [customKilatItems, setCustomKilatItems] = useState<KilatDesaItem[]>([]);
+
   useEffect(() => {
     const session = getCurrentSession();
     setCurrentUser(session);
+    setDusuns(getVillageDusuns());
+    setKilatSchedule(getKilatDesaSchedule());
+    setCustomKilatItems(getKilatDesaItems());
 
     // Timer countdown flash sale
     const timer = setInterval(() => {
@@ -292,7 +308,10 @@ export default function HomePage() {
     const message = `*PESANAN BARU KEJAGAN MART (TERVERIFIKASI RESMI)*\nID Order: #KM-${Date.now().toString().slice(-6)}\nPembeli: ${currentUser?.name} (${currentUser?.roleLabel})\nNIK: ${currentUser?.nik || '-'}\nWilayah: ${currentUser?.dusun || 'Desa Kejagan'}, RT/RW: ${currentUser?.rtRw || '-'}\nNo. WA: +62 ${currentUser?.identifier}\nStatus Verifikasi: Terverifikasi oleh Pemerintah Desa Kejagan ✓\n\nRincian Pesanan:\n${itemsList}\n\nSubtotal: Rp ${subtotal.toLocaleString('id-ID')}\nMetode: ${methodDesc}\n----------------------------------\n*ESTIMASI TAGIHAN: Rp ${subtotal.toLocaleString('id-ID')} (+ Ongkir Toko)*\n\nMohon penjual segera mengonfirmasi pesanan. Terima kasih!`;
 
     const encoded = encodeURIComponent(message);
-    window.open(`https://wa.me/6281234567890?text=${encoded}`, '_blank');
+    const rawPhone = getAdminWhatsApp();
+    const cleanPhone = rawPhone.replace(/^0/, '').replace(/^\+?62/, '');
+    const targetWA = `62${cleanPhone}`;
+    window.open(`https://wa.me/${targetWA}?text=${encoded}`, '_blank');
     setCart([]);
     setIsCartOpen(false);
   };
@@ -347,6 +366,18 @@ export default function HomePage() {
                 </span>
               )}
             </button>
+
+            {/* Tombol Panel Admin Khusus Aparatur / Kades */}
+            {currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin') && (
+              <Link
+                href="/admin"
+                className="px-2 py-1 rounded-xl bg-lime-300 hover:bg-lime-200 text-emerald-950 font-black text-[10px] flex items-center gap-1 shadow-sm transition active:scale-95"
+                title="Buka Panel Admin Desa"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-800" />
+                <span>Admin</span>
+              </Link>
+            )}
 
             {/* Icon Profil / Masuk */}
             {currentUser ? (
@@ -483,89 +514,123 @@ export default function HomePage() {
         </section>
 
         {/* ========================================================= */}
-        {/* FLASH SALE KILAT DESA SECTION (KHAS SHOPEE DENGAN TIMER)  */}
+        {/* FLASH SALE KILAT DESA SECTION (PENGATURAN ADMIN AKTIF)     */}
         {/* ========================================================= */}
-        <section id="flash-sale-section" className="px-3 pt-3">
-          <div className="bg-white rounded-2xl p-3 shadow-2xs border border-slate-100 space-y-2.5">
-            {/* Flash Sale Header */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black flex items-center gap-0.5 shadow-2xs">
-                  <Zap className="w-3 h-3 fill-amber-300 text-amber-300" /> KILAT DESA
-                </span>
-                
-                {/* Countdown Timer Boxes */}
-                <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-white">
-                  <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.hours}</span>
-                  <span className="text-slate-900">:</span>
-                  <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.minutes}</span>
-                  <span className="text-slate-900">:</span>
-                  <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.seconds}</span>
+        {kilatSchedule.isActive && (
+          <section id="flash-sale-section" className="px-3 pt-3">
+            <div className="bg-white rounded-2xl p-3 shadow-2xs border border-amber-200/80 space-y-2.5">
+              {/* Flash Sale Header */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-emerald-600 text-white text-[10px] font-black flex items-center gap-1 shadow-2xs">
+                    <Zap className="w-3 h-3 fill-amber-300 text-amber-300" /> {kilatSchedule.title || 'KILAT DESA'}
+                  </span>
+                  
+                  {/* Jam Sesi */}
+                  <span className="text-[10px] text-slate-500 font-bold hidden sm:inline">
+                    ({kilatSchedule.startTime} - {kilatSchedule.endTime})
+                  </span>
+
+                  {/* Countdown Timer Boxes */}
+                  <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-white">
+                    <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.hours}</span>
+                    <span className="text-slate-900">:</span>
+                    <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.minutes}</span>
+                    <span className="text-slate-900">:</span>
+                    <span className="bg-slate-900 px-1 py-0.5 rounded">{timeLeft.seconds}</span>
+                  </div>
                 </div>
+
+                <button
+                  onClick={() => {
+                    setSelectedCategory('all');
+                    setActiveTab('terlaris');
+                  }}
+                  className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center"
+                >
+                  Lihat Semua <ChevronRight className="w-3 h-3" />
+                </button>
               </div>
 
-              <button
-                onClick={() => {
-                  setSelectedCategory('all');
-                  setActiveTab('terlaris');
-                }}
-                className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center"
-              >
-                Lihat Semua <ChevronRight className="w-3 h-3" />
-              </button>
-            </div>
-
-            {/* Horizontal Scroll Flash Sale Cards */}
-            <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-              {flashSaleProducts.map((p) => {
-                const discount = p.originalPrice
-                  ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
-                  : 15;
-
-                return (
+              {/* Horizontal Scroll Flash Sale Cards (Daftar Barang Kilat Desa Dinamis) */}
+              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                {(customKilatItems.filter((i) => i.isActive).length > 0
+                  ? customKilatItems.filter((i) => i.isActive)
+                  : flashSaleProducts.map((p) => ({
+                      id: `default-${p.id}`,
+                      name: p.title,
+                      category: p.category,
+                      originalPrice: p.originalPrice || p.price * 1.2,
+                      discountPercentage: p.originalPrice
+                        ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
+                        : 20,
+                      flashPrice: p.price,
+                      quota: 30,
+                      soldCount: p.sold,
+                      sellerName: p.shop,
+                      dusun: p.dusun,
+                      icon: p.icon,
+                      isActive: true,
+                    }))
+                ).map((item) => (
                   <div
-                    key={p.id}
-                    className="w-28 flex-shrink-0 bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col justify-between hover:border-emerald-400 transition"
+                    key={item.id}
+                    className="w-28 flex-shrink-0 bg-slate-50 border border-amber-200/70 rounded-xl p-2 flex flex-col justify-between hover:border-emerald-400 transition"
                   >
                     <div className="relative aspect-square w-full bg-white rounded-lg flex items-center justify-center text-3xl mb-1 shadow-2xs">
-                      <span>{p.icon}</span>
+                      <span>{item.icon}</span>
                       <span className="absolute top-0 right-0 bg-amber-400 text-slate-950 font-black text-[8px] px-1 rounded-bl-md">
-                        -{discount}%
+                        -{item.discountPercentage}%
                       </span>
                     </div>
 
                     <div className="space-y-0.5 text-center">
                       <p className="text-[10px] font-bold text-slate-800 line-clamp-1">
-                        {p.title}
+                        {item.name}
                       </p>
                       <p className="text-xs font-black text-emerald-700 font-mono">
-                        Rp {p.price.toLocaleString('id-ID')}
+                        Rp {item.flashPrice.toLocaleString('id-ID')}
                       </p>
                       
-                      {/* Shopee Progress Bar */}
-                      <div className="w-full bg-emerald-100 rounded-full h-2 mt-1 relative overflow-hidden">
+                      {/* Progress Bar Kuota */}
+                      <div className="w-full bg-emerald-100 rounded-full h-1.5 mt-1 relative overflow-hidden">
                         <div
                           className="bg-emerald-600 h-full rounded-full"
-                          style={{ width: `${Math.min(100, (p.sold / 150) * 100)}%` }}
+                          style={{ width: `${Math.min(100, (item.soldCount / (item.quota || 30)) * 100)}%` }}
                         ></div>
                       </div>
                       <p className="text-[8px] text-slate-500 font-semibold uppercase">
-                        Terjual {p.sold}
+                        Sisa {Math.max(0, item.quota - item.soldCount)}
                       </p>
 
                       <button
-                        onClick={() => handleAddToCart(p)}
+                        onClick={() =>
+                          handleAddToCart({
+                            id: Number(item.id.replace(/\D/g, '')) || Date.now(),
+                            title: item.name,
+                            price: item.flashPrice,
+                            originalPrice: item.originalPrice,
+                            shop: item.sellerName,
+                            dusun: item.dusun,
+                            category: item.category,
+                            icon: item.icon,
+                            rating: 5.0,
+                            sold: item.soldCount,
+                            isFlashSale: true,
+                            tag: 'Kilat Desa',
+                          })
+                        }
                         className="w-full mt-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[9px] active:scale-95 transition"
                       >
                         + Beli
                       </button>
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ========================================================= */}
         {/* SHOPEE FEED TABS (STICKY TAB HEADER: REKOMENDASI/TERLARIS)*/}
@@ -846,24 +911,46 @@ export default function HomePage() {
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto">
-                {DUSUN_LIST.map((dusun) => (
+                {/* 1. Opsi Semua Dusun */}
+                <button
+                  onClick={() => {
+                    setSelectedDusun('Semua Dusun');
+                    setIsDusunModalOpen(false);
+                  }}
+                  className={`w-full p-3 rounded-2xl border text-left transition flex items-center justify-between ${
+                    selectedDusun === 'Semua Dusun'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div>
+                    <p className="font-bold text-xs">Semua Dusun</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">Seluruh Wilayah Desa Kejagan</p>
+                  </div>
+                  {selectedDusun === 'Semua Dusun' && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  )}
+                </button>
+
+                {/* 2. Daftar Dusun Dinamis dari Master Dusun */}
+                {dusuns.map((dusunName) => (
                   <button
-                    key={dusun.id}
+                    key={dusunName}
                     onClick={() => {
-                      setSelectedDusun(dusun.id);
+                      setSelectedDusun(dusunName);
                       setIsDusunModalOpen(false);
                     }}
                     className={`w-full p-3 rounded-2xl border text-left transition flex items-center justify-between ${
-                      selectedDusun === dusun.id
+                      selectedDusun === dusunName
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-slate-50'
                     }`}
                   >
                     <div>
-                      <p className="font-bold text-xs">{dusun.label}</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">{dusun.desc}</p>
+                      <p className="font-bold text-xs">{dusunName}</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Wilayah Desa Kejagan</p>
                     </div>
-                    {selectedDusun === dusun.id && (
+                    {selectedDusun === dusunName && (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                     )}
                   </button>
@@ -1038,15 +1125,24 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* TAUTAN MENU VERIFIKASI */}
+              {/* TAUTAN MENU VERIFIKASI & PANEL ADMIN */}
               <div className="space-y-2">
+                {(currentUser.role === 'admin' || currentUser.role === 'superadmin') && (
+                  <Link
+                    href="/admin"
+                    className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-700 to-green-700 hover:from-emerald-800 hover:to-green-800 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-lime-300" /> Buka Panel Kendali Admin Desa (/admin)
+                  </Link>
+                )}
+
                 <Link
                   href="/verifikasi"
                   className="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-700" />
                   {currentUser.role === 'admin' || currentUser.role === 'superadmin'
-                    ? '🛡️ Buka Panel Antrean Verifikasi Desa'
+                    ? '🛡️ Antrean Verifikasi Dokumen Warga'
                     : 'Lihat Status Berkas & KYC Anda'}
                 </Link>
 

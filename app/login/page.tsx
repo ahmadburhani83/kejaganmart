@@ -32,6 +32,7 @@ import {
   getRegisteredUsers,
   UserSession
 } from '@/lib/auth';
+import { getVillageDusuns } from '@/lib/villageSettings';
 import LivenessBlinkModal from '@/components/LivenessBlinkModal';
 
 export default function LoginPage() {
@@ -50,7 +51,8 @@ export default function LoginPage() {
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regNik, setRegNik] = useState('');
-  const [regDusun, setRegDusun] = useState('Dusun Krajan');
+  const [availableDusuns, setAvailableDusuns] = useState<string[]>(['Dusun Kejagan', 'Dusun Krajan', 'Dusun Kulon']);
+  const [regDusun, setRegDusun] = useState('Dusun Kejagan');
   const [regRtRw, setRegRtRw] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
@@ -77,6 +79,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      const dusunList = getVillageDusuns();
+      setAvailableDusuns(dusunList);
+      if (dusunList.length > 0) setRegDusun(dusunList[0]);
+
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'register') {
         setMode('register');
@@ -487,9 +493,9 @@ export default function LoginPage() {
                       onChange={(e) => setRegDusun(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-2 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white"
                     >
-                      <option value="Dusun Kejagan">Dusun Kejagan</option>
-                      <option value="Dusun Krajan">Dusun Krajan</option>
-                      <option value="Dusun Kulon">Dusun Kulon</option>
+                      {availableDusuns.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
                     </select>
                   </div>
 

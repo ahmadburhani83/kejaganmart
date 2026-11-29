@@ -1,7 +1,7 @@
 'use client';
 
 export type UserRole = 'pembeli' | 'penjual' | 'admin' | 'superadmin';
-export type VerificationStatus = 'verified' | 'pending_admin' | 'incomplete';
+export type VerificationStatus = 'verified' | 'pending_admin' | 'incomplete' | 'rejected';
 
 export interface UserSession {
   id: string;
@@ -98,6 +98,45 @@ export const INITIAL_USERS: UserSession[] = [
     rtRw: '01/01',
     verificationStatus: 'verified',
     createdAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'user-5',
+    name: 'Ahmad Fauzi',
+    identifier: '81333444555',
+    role: 'pembeli',
+    roleLabel: 'Pembeli (Warga Desa)',
+    dusun: 'Dusun Krajan',
+    rtRw: '02/03',
+    nik: '3516011205930003',
+    ktpUploaded: true,
+    kkUploaded: true,
+    houseUploaded: true,
+    selfieKtpUploaded: true,
+    selfieBlinkUploaded: true,
+    livenessBlinkPassed: true,
+    verificationStatus: 'pending_admin',
+    createdAt: '2026-02-01T10:00:00Z',
+  },
+  {
+    id: 'user-6',
+    name: 'Siti Aminah',
+    identifier: '85777888999',
+    role: 'penjual',
+    roleLabel: 'Penjual (Toko UMKM Desa)',
+    dusun: 'Dusun Kejagan',
+    rtRw: '01/02',
+    nik: '3516015509920004',
+    ktpUploaded: true,
+    kkUploaded: true,
+    houseUploaded: true,
+    selfieKtpUploaded: true,
+    selfieBlinkUploaded: true,
+    livenessBlinkPassed: true,
+    shopName: 'Toko Berkah Krajan',
+    shopCategory: 'Sembako & Kebutuhan Harian',
+    shopPhotoUploaded: true,
+    verificationStatus: 'pending_admin',
+    createdAt: '2026-02-02T11:00:00Z',
   },
 ];
 
@@ -278,12 +317,13 @@ export function updateUserDocument(
 }
 
 /**
- * Update verifikasi akun warga/toko oleh Admin Desa
+ * Update verifikasi akun warga/toko oleh Admin Desa (Setujui atau Tolak dengan Alasan)
  */
 export function updateAccountVerification(
   identifier: string,
   newStatus: VerificationStatus,
-  adminName: string = 'Admin Desa Kejagan'
+  adminName: string = 'Admin Desa Kejagan',
+  rejectionReason?: string
 ): void {
   if (typeof window === 'undefined') return;
   const current = getRegisteredUsers();
@@ -296,6 +336,12 @@ export function updateAccountVerification(
     if (newStatus === 'verified') {
       current[userIndex].verifiedAt = new Date().toISOString();
       current[userIndex].verifiedBy = adminName;
+      current[userIndex].rejectionReason = undefined;
+    } else if (newStatus === 'rejected') {
+      current[userIndex].rejectionReason =
+        rejectionReason || 'Berkas belum memenuhi syarat kependudukan Desa Kejagan.';
+    } else {
+      current[userIndex].rejectionReason = undefined;
     }
     localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(current));
 
@@ -303,6 +349,7 @@ export function updateAccountVerification(
     const active = getCurrentSession();
     if (active && active.identifier.toLowerCase() === identifier.toLowerCase()) {
       active.verificationStatus = newStatus;
+      active.rejectionReason = current[userIndex].rejectionReason;
       if (newStatus === 'verified') {
         active.verifiedAt = new Date().toISOString();
         active.verifiedBy = adminName;
