@@ -54,10 +54,12 @@ export default function LoginPage() {
   const [regRtRw, setRegRtRw] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
-  // Dokumen Syarat Warga (KTP, KK & Selfie KTP Kedip Mata)
+  // 5 Dokumen Syarat Kependudukan Warga (KTP, KK, Rumah, Selfie Bawa KTP, Selfie Kedip)
   const [ktpFileName, setKtpFileName] = useState('');
   const [kkFileName, setKkFileName] = useState('');
-  const [selfieKtpDataUrl, setSelfieKtpDataUrl] = useState<string>('');
+  const [houseFileName, setHouseFileName] = useState('');
+  const [selfieKtpFileName, setSelfieKtpFileName] = useState('');
+  const [selfieBlinkDataUrl, setSelfieBlinkDataUrl] = useState<string>('');
   const [isLivenessModalOpen, setIsLivenessModalOpen] = useState(false);
 
   // Dokumen Syarat Toko (Nama Toko, Kategori, Foto Warung)
@@ -158,15 +160,17 @@ export default function LoginPage() {
         return;
       }
 
-      // Validasi Dokumen Warga (KTP & KK)
-      if (!ktpFileName || !kkFileName) {
-        setErrorMessage('Wajib melampirkan Foto e-KTP dan Foto Kartu Keluarga (KK).');
+      // Validasi 5 Dokumen Persyaratan Kependudukan
+      if (!ktpFileName || !kkFileName || !houseFileName || !selfieKtpFileName) {
+        setErrorMessage(
+          'Wajib melengkapi Foto e-KTP, KK, Rumah Tampak Depan, dan Selfie Bawa KTP.'
+        );
         return;
       }
 
-      // Validasi Wajib Selfie Bawa KTP & Kedip Mata
-      if (!selfieKtpDataUrl) {
-        setErrorMessage('Wajib foto selfie bawa KTP dengan cara kedip mata.');
+      // Validasi Wajib Selfie Kedip Mata (Liveness Biometrik)
+      if (!selfieBlinkDataUrl) {
+        setErrorMessage('Wajib melakukan Scan Foto Selfie dengan Kedip Mata.');
         return;
       }
 
@@ -194,7 +198,9 @@ export default function LoginPage() {
         kkUploaded: true,
         houseUploaded: true,
         selfieKtpUploaded: true,
-        selfieKtpImage: selfieKtpDataUrl,
+        selfieKtpImage: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23064e3b"/><circle cx="50" cy="40" r="22" fill="%23fde047"/><rect x="30" y="65" width="40" height="25" fill="%230284c7"/><text x="50" y="80" font-size="8" fill="white" text-anchor="middle">KTP</text></svg>',
+        selfieBlinkUploaded: true,
+        selfieBlinkImage: selfieBlinkDataUrl,
         livenessBlinkPassed: true,
         shopName: regRole === 'penjual' ? shopName.trim() : undefined,
         shopCategory: regRole === 'penjual' ? shopCategory : undefined,
@@ -562,14 +568,18 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* UNGGAH BERKAS DOKUMEN: KTP, KK & SELFIE KEDIP MATA (MINIMALIS & RAMPING) */}
-              <div className="space-y-1.5 pt-1 border-t border-slate-100">
-                <label className="block text-slate-800 font-bold text-xs">
-                  Syarat Dokumen Kependudukan:
-                </label>
+              {/* UNGGAH 5 SYARAT DOKUMEN KEPENDUDUKAN (RESPONSIF & RAMPING) */}
+              <div className="space-y-2 pt-1 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="block text-slate-800 font-bold text-xs">
+                    5 Syarat Dokumen Pendaftaran:
+                  </label>
+                  <span className="text-[10px] text-slate-500 font-medium">Wajib Lengkap</span>
+                </div>
 
-                {/* Grid 2 Kolom: KTP & KK */}
+                {/* Grid 2 Kolom untuk Berkas Dokumen Fisik */}
                 <div className="grid grid-cols-2 gap-2">
+                  {/* 1. KTP */}
                   <button
                     type="button"
                     onClick={() => setKtpFileName('ktp-kejagan.jpg')}
@@ -579,10 +589,11 @@ export default function LoginPage() {
                         : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
-                    <CreditCard className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{ktpFileName ? '✓ e-KTP' : '+ Foto e-KTP'}</span>
+                    <CreditCard className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span className="truncate">{ktpFileName ? '✓ e-KTP' : '+ Foto e-KTP'}</span>
                   </button>
 
+                  {/* 2. KK */}
                   <button
                     type="button"
                     onClick={() => setKkFileName('kk-kejagan.jpg')}
@@ -592,30 +603,60 @@ export default function LoginPage() {
                         : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
-                    <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{kkFileName ? '✓ KK' : '+ Foto KK'}</span>
+                    <FileText className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span className="truncate">{kkFileName ? '✓ KK' : '+ Foto KK'}</span>
+                  </button>
+
+                  {/* 3. Foto Rumah Tampak Depan */}
+                  <button
+                    type="button"
+                    onClick={() => setHouseFileName('rumah-kejagan.jpg')}
+                    className={`py-2 px-2 rounded-xl border border-dashed flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+                      houseFileName
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                        : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Home className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span className="truncate">{houseFileName ? '✓ Rumah Depan' : '+ Foto Rumah'}</span>
+                  </button>
+
+                  {/* 4. Foto Selfie Bawa KTP (Tanpa Kedip Mata) */}
+                  <button
+                    type="button"
+                    onClick={() => setSelfieKtpFileName('selfie-ktp-biasa.jpg')}
+                    className={`py-2 px-2 rounded-xl border border-dashed flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+                      selfieKtpFileName
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                        : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span className="truncate">{selfieKtpFileName ? '✓ Selfie Bawa KTP' : '+ Selfie Bawa KTP'}</span>
                   </button>
                 </div>
 
-                {/* Selfie Bawa KTP (Kedip Mata - Auto Simpan) */}
-                {!selfieKtpDataUrl ? (
+                {/* 5. Foto Selfie (Kedip Mata) - Liveness Biometrik */}
+                {!selfieBlinkDataUrl ? (
                   <button
                     type="button"
                     onClick={() => setIsLivenessModalOpen(true)}
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition"
+                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition"
                   >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>+ Selfie Bawa KTP (Kedip Mata)</span>
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>+ Foto Selfie (Kedip Mata - Auto Simpan)</span>
                   </button>
                 ) : (
                   <div className="flex items-center justify-between p-1.5 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300">
                     <div className="flex items-center gap-2">
                       <img
-                        src={selfieKtpDataUrl}
-                        alt="Selfie KTP"
+                        src={selfieBlinkDataUrl}
+                        alt="Selfie Kedip"
                         className="w-7 h-7 rounded-lg object-cover border border-emerald-400"
                       />
-                      <span className="text-xs font-bold text-emerald-900">✓ Selfie KTP (Kedip Valid)</span>
+                      <span className="text-xs font-bold text-emerald-900">
+                        ✓ Foto Selfie Kedip Mata Valid
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -689,7 +730,7 @@ export default function LoginPage() {
         isOpen={isLivenessModalOpen}
         onClose={() => setIsLivenessModalOpen(false)}
         onCaptureSuccess={(photoUrl) => {
-          setSelfieKtpDataUrl(photoUrl);
+          setSelfieBlinkDataUrl(photoUrl);
         }}
       />
     </div>

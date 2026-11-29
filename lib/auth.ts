@@ -15,8 +15,10 @@ export interface UserSession {
   ktpUploaded?: boolean;
   kkUploaded?: boolean;
   houseUploaded?: boolean;
-  selfieKtpUploaded?: boolean;
-  selfieKtpImage?: string; // Data URL foto selfie pegang KTP
+  selfieKtpUploaded?: boolean; // Foto selfie pegang KTP (tanpa kedip mata)
+  selfieKtpImage?: string;
+  selfieBlinkUploaded?: boolean; // Foto selfie (kedip mata / liveness)
+  selfieBlinkImage?: string;
   livenessBlinkPassed?: boolean; // Lolos verifikasi kedipan mata
   shopName?: string;
   shopCategory?: string;
@@ -45,6 +47,7 @@ export const INITIAL_USERS: UserSession[] = [
     kkUploaded: true,
     houseUploaded: true,
     selfieKtpUploaded: true,
+    selfieBlinkUploaded: true,
     livenessBlinkPassed: true,
     verificationStatus: 'verified',
     verifiedAt: '2026-01-10T08:00:00Z',
@@ -64,6 +67,7 @@ export const INITIAL_USERS: UserSession[] = [
     kkUploaded: true,
     houseUploaded: true,
     selfieKtpUploaded: true,
+    selfieBlinkUploaded: true,
     livenessBlinkPassed: true,
     shopName: 'Warung Bu Slamet',
     shopCategory: 'Makanan & Olahan',
@@ -132,7 +136,7 @@ export function saveRegisteredUser(newUser: UserSession): void {
 }
 
 export interface DocumentItemStatus {
-  id: 'ktp' | 'kk' | 'selfie' | 'shop';
+  id: 'ktp' | 'kk' | 'house' | 'selfie_ktp' | 'selfie_blink' | 'shop';
   name: string;
   subtitle?: string;
   isUploaded: boolean;
@@ -141,7 +145,7 @@ export interface DocumentItemStatus {
 }
 
 /**
- * Mendapatkan status checklist setiap dokumen kependudukan (Format Ramping & Minimalis)
+ * Mendapatkan status checklist setiap dokumen kependudukan (5 Syarat Kependudukan Warga)
  */
 export function getUserDocumentChecklist(user: UserSession): {
   items: DocumentItemStatus[];
@@ -164,15 +168,35 @@ export function getUserDocumentChecklist(user: UserSession): {
       id: 'kk',
       name: 'Foto KK (Kartu Keluarga)',
       subtitle: 'Kartu Keluarga warga Kejagan',
-      isUploaded: Boolean(user.kkUploaded || user.houseUploaded),
+      isUploaded: Boolean(user.kkUploaded),
       required: true,
     },
     {
-      id: 'selfie',
-      name: 'Selfie Bawa KTP (Kedip Mata)',
-      subtitle: 'Tersimpan otomatis saat kedip mata',
-      isUploaded: Boolean(user.selfieKtpUploaded && user.livenessBlinkPassed),
+      id: 'house',
+      name: 'Foto Rumah Tampak Depan',
+      subtitle: 'Bukti domisili tempat tinggal',
+      isUploaded: Boolean(user.houseUploaded),
+      required: true,
+    },
+    {
+      id: 'selfie_ktp',
+      name: 'Foto Selfie Bawa KTP (Tanpa Kedip Mata)',
+      subtitle: 'Pegang KTP di depan dada',
+      isUploaded: Boolean(user.selfieKtpUploaded),
       previewUrl: user.selfieKtpImage,
+      required: true,
+    },
+    {
+      id: 'selfie_blink',
+      name: 'Foto Selfie (Kedip Mata)',
+      subtitle: 'Tersimpan otomatis saat kedip mata',
+      isUploaded: Boolean(
+        user.selfieBlinkUploaded ||
+          (user.livenessBlinkPassed && (user.selfieBlinkImage || user.selfieKtpImage))
+      ),
+      previewUrl:
+        user.selfieBlinkImage ||
+        (user.livenessBlinkPassed ? user.selfieKtpImage : undefined),
       required: true,
     },
   ];
@@ -205,7 +229,7 @@ export function getUserDocumentChecklist(user: UserSession): {
  */
 export function updateUserDocument(
   identifier: string,
-  docType: 'ktp' | 'kk' | 'selfie' | 'shop',
+  docType: 'ktp' | 'kk' | 'house' | 'selfie_ktp' | 'selfie_blink' | 'shop' | 'selfie',
   data?: { previewUrl?: string }
 ): void {
   if (typeof window === 'undefined') return;
@@ -220,12 +244,18 @@ export function updateUserDocument(
       user.ktpUploaded = true;
     } else if (docType === 'kk') {
       user.kkUploaded = true;
+    } else if (docType === 'house') {
       user.houseUploaded = true;
-    } else if (docType === 'selfie') {
+    } else if (docType === 'selfie_ktp') {
       user.selfieKtpUploaded = true;
-      user.livenessBlinkPassed = true;
       if (data?.previewUrl) {
         user.selfieKtpImage = data.previewUrl;
+      }
+    } else if (docType === 'selfie_blink' || docType === 'selfie') {
+      user.selfieBlinkUploaded = true;
+      user.livenessBlinkPassed = true;
+      if (data?.previewUrl) {
+        user.selfieBlinkImage = data.previewUrl;
       }
     } else if (docType === 'shop') {
       user.shopPhotoUploaded = true;

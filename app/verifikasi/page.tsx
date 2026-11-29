@@ -176,77 +176,100 @@ export default function VerificationPage() {
               )}
 
               {/* ======================================================= */}
-              {/* CHECKLIST STATUS MASING-MASING DOKUMEN (RAMPING & MINIMALIS) */}
+              {/* CHECKLIST STATUS MASING-MASING DOKUMEN (RESPONSIF KARTU)  */}
               {/* ======================================================= */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex justify-between items-center text-[11px]">
                   <h3 className="font-black text-slate-800 uppercase tracking-wider">
-                    Daftar Dokumen Persyaratan
+                    5 Syarat Dokumen Pendaftaran
                   </h3>
                   <span className="text-[10px] text-slate-400">Status & Aksi</span>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2.5">
                   {checklist?.items.map((doc) => (
                     <div
                       key={doc.id}
-                      className={`py-2 px-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+                      className={`p-3 rounded-2xl border transition-all space-y-2 ${
                         doc.isUploaded
-                          ? 'bg-white border-emerald-200 shadow-2xs'
-                          : 'bg-amber-50/50 border-amber-300'
+                          ? 'bg-white border-emerald-200/90 shadow-xs'
+                          : 'bg-amber-50/40 border-amber-200/80'
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div
-                          className={`p-1.5 rounded-lg flex-shrink-0 ${
-                            doc.isUploaded
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {doc.id === 'ktp' && <CreditCard className="w-3.5 h-3.5" />}
-                          {doc.id === 'kk' && <FileText className="w-3.5 h-3.5" />}
-                          {doc.id === 'selfie' && <Eye className="w-3.5 h-3.5" />}
-                          {doc.id === 'shop' && <Store className="w-3.5 h-3.5" />}
+                      {/* BARIS 1: IKON + NAMA DOKUMEN + STATUS BADGE (RESPONSIF PENUH) */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className={`p-2 rounded-xl flex-shrink-0 ${
+                              doc.isUploaded
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {doc.id === 'ktp' && <CreditCard className="w-4 h-4" />}
+                            {doc.id === 'kk' && <FileText className="w-4 h-4" />}
+                            {doc.id === 'house' && <Home className="w-4 h-4" />}
+                            {doc.id === 'selfie_ktp' && <Camera className="w-4 h-4" />}
+                            {doc.id === 'selfie_blink' && <Eye className="w-4 h-4" />}
+                            {doc.id === 'shop' && <Store className="w-4 h-4" />}
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="font-bold text-xs text-slate-900 leading-snug break-words">
+                              {doc.name}
+                            </p>
+                            {doc.subtitle && (
+                              <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                                {doc.subtitle}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="truncate">
-                          <p className="font-bold text-xs text-slate-900 truncate">{doc.name}</p>
+                        {/* BADGE SUDAH / BELUM TERUPLOAD */}
+                        <div className="flex-shrink-0 pt-0.5">
+                          {doc.isUploaded ? (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center gap-1 border border-emerald-300 shadow-2xs whitespace-nowrap">
+                              <Check className="w-3 h-3 text-emerald-600" /> Sudah
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center gap-1 border border-amber-300 shadow-2xs whitespace-nowrap">
+                              <AlertCircle className="w-3 h-3 text-amber-600" /> Belum
+                            </span>
+                          )}
                         </div>
-
-                        {doc.id === 'selfie' && doc.previewUrl && (
-                          <img
-                            src={doc.previewUrl}
-                            alt="Selfie"
-                            className="w-6 h-6 rounded-md object-cover border border-emerald-400 flex-shrink-0"
-                          />
-                        )}
                       </div>
 
-                      {/* BADGE & TOMBOL AKSI */}
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {doc.isUploaded ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[9px] flex items-center gap-0.5 border border-emerald-200">
-                            <Check className="w-2.5 h-2.5 text-emerald-600" /> Sudah
+                      {/* JIKA ADA PREVIEW FOTO SELFIE / DOKUMEN */}
+                      {doc.previewUrl && (
+                        <div className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <img
+                            src={doc.previewUrl}
+                            alt={doc.name}
+                            className="w-8 h-8 rounded-lg object-cover border border-emerald-400 flex-shrink-0"
+                          />
+                          <span className="text-[10px] text-emerald-800 font-semibold truncate">
+                            ✓ Foto telah terlampir & siap verifikasi
                           </span>
-                        ) : (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[9px] flex items-center gap-0.5 border border-amber-200">
-                            <AlertCircle className="w-2.5 h-2.5 text-amber-600" /> Belum
-                          </span>
-                        )}
+                        </div>
+                      )}
 
-                        {doc.id === 'selfie' ? (
+                      {/* BARIS 2: TOMBOL AKSI RESPONSIF (LEBAR PENUH DI HP AGAR MUDAH DITEKAN & TIDAK TERPOTONG) */}
+                      <div>
+                        {doc.id === 'selfie_blink' ? (
                           <button
                             type="button"
                             onClick={() => setIsLivenessModalOpen(true)}
-                            className={`px-2 py-1 rounded-lg font-bold text-[10px] flex items-center gap-1 transition ${
+                            className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-xs ${
                               doc.isUploaded
-                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                             }`}
                           >
-                            <Camera className="w-3 h-3" />
-                            <span>{doc.isUploaded ? 'Ulang' : 'Scan'}</span>
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>
+                              {doc.isUploaded ? 'Scan Ulang Kedip Mata' : 'Buka Kamera (Scan Kedip Mata)'}
+                            </span>
                           </button>
                         ) : (
                           <button
@@ -255,14 +278,16 @@ export default function VerificationPage() {
                               setUploadModalDoc(doc);
                               setSelectedFileName(`${doc.id}-kejagan-baru.jpg`);
                             }}
-                            className={`px-2 py-1 rounded-lg font-bold text-[10px] flex items-center gap-1 transition ${
+                            className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-xs ${
                               doc.isUploaded
-                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                             }`}
                           >
-                            <Upload className="w-3 h-3" />
-                            <span>{doc.isUploaded ? 'Ubah' : 'Upload'}</span>
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>
+                              {doc.isUploaded ? `Upload Ulang ${doc.name}` : `Upload ${doc.name}`}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -367,16 +392,22 @@ export default function VerificationPage() {
 
                         {/* STATUS CHECKLIST DOKUMEN DI SISI ADMIN */}
                         <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[10px]">
-                          <p className="font-bold text-slate-700">Status Dokumen Pendaftar:</p>
+                          <p className="font-bold text-slate-700">Status 5 Dokumen Pendaftar:</p>
                           <div className="grid grid-cols-2 gap-1 text-[9px]">
                             <span className={u.ktpUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
-                              {u.ktpUploaded ? '✓ KTP: Terupload' : '✕ KTP: Belum'}
+                              {u.ktpUploaded ? '✓ 1. KTP: Terupload' : '✕ 1. KTP: Belum'}
                             </span>
-                            <span className={u.kkUploaded || u.houseUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
-                              {u.kkUploaded || u.houseUploaded ? '✓ KK: Terupload' : '✕ KK: Belum'}
+                            <span className={u.kkUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
+                              {u.kkUploaded ? '✓ 2. KK: Terupload' : '✕ 2. KK: Belum'}
+                            </span>
+                            <span className={u.houseUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
+                              {u.houseUploaded ? '✓ 3. Rumah: Terupload' : '✕ 3. Rumah: Belum'}
                             </span>
                             <span className={u.selfieKtpUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
-                              {u.selfieKtpUploaded ? '✓ Selfie Kedip: Terupload' : '✕ Selfie: Belum'}
+                              {u.selfieKtpUploaded ? '✓ 4. Selfie KTP: Terupload' : '✕ 4. Selfie KTP: Belum'}
+                            </span>
+                            <span className={u.selfieBlinkUploaded || u.livenessBlinkPassed ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
+                              {u.selfieBlinkUploaded || u.livenessBlinkPassed ? '✓ 5. Selfie Kedip: Valid' : '✕ 5. Selfie Kedip: Belum'}
                             </span>
                             {u.role === 'penjual' && (
                               <span className={u.shopPhotoUploaded ? 'text-emerald-700 font-bold' : 'text-amber-700'}>
@@ -487,9 +518,9 @@ export default function VerificationPage() {
         onClose={() => setIsLivenessModalOpen(false)}
         onCaptureSuccess={(photoUrl) => {
           if (currentUser) {
-            updateUserDocument(currentUser.identifier, 'selfie', { previewUrl: photoUrl });
+            updateUserDocument(currentUser.identifier, 'selfie_blink', { previewUrl: photoUrl });
             refreshData();
-            setFeedback('Foto selfie memegang KTP & kedipan mata berhasil diunggah ulang dan disimpan!');
+            setFeedback('Foto selfie dengan kedipan mata valid berhasil diperbarui & disimpan!');
             setTimeout(() => setFeedback(''), 4000);
           }
         }}
