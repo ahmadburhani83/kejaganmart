@@ -180,9 +180,16 @@ export default function LivenessBlinkModal({
       }
     }
 
-    setCapturedPhoto(photoUrl || 'data:image/svg+xml;utf8,<svg ...></svg>');
+    const finalPhoto = photoUrl || 'data:image/svg+xml;utf8,<svg ...></svg>';
+    setCapturedPhoto(finalPhoto);
     setPhase('PREVIEW');
     stopCamera();
+
+    // Foto tersimpan otomatis setelah kedip mata terverifikasi
+    setTimeout(() => {
+      onCaptureSuccess(finalPhoto);
+      onClose();
+    }, 1200);
   };
 
   const handleConfirmPhoto = () => {
@@ -249,7 +256,7 @@ export default function LivenessBlinkModal({
                 />
                 <div className="absolute bottom-2 inset-x-2 p-2 rounded-xl bg-slate-900/90 text-white text-[10px] text-center font-bold flex items-center justify-center gap-1.5 border border-emerald-500">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Kedip Mata & KTP Terverifikasi!</span>
+                  <span>Kedip Mata Valid - Foto Tersimpan Otomatis!</span>
                 </div>
               </div>
             )}
@@ -342,7 +349,7 @@ export default function LivenessBlinkModal({
             {phase === 'PREVIEW' && (
               <div className="space-y-2 pt-1">
                 <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[10px] font-semibold text-center">
-                  Foto selfie memegang KTP telah tersimpan secara biometrik dengan kedipan mata valid.
+                  Foto selfie memegang KTP tersimpan otomatis (Kedipan Mata Valid ✓)
                 </div>
                 <div className="flex gap-2">
                   <button

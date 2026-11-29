@@ -13,6 +13,7 @@ export interface UserSession {
   rtRw?: string;
   nik?: string; // 16 digit NIK KTP
   ktpUploaded?: boolean;
+  kkUploaded?: boolean;
   houseUploaded?: boolean;
   selfieKtpUploaded?: boolean;
   selfieKtpImage?: string; // Data URL foto selfie pegang KTP
@@ -41,6 +42,7 @@ export const INITIAL_USERS: UserSession[] = [
     rtRw: '01/02',
     nik: '3516012304900001',
     ktpUploaded: true,
+    kkUploaded: true,
     houseUploaded: true,
     selfieKtpUploaded: true,
     livenessBlinkPassed: true,
@@ -59,7 +61,10 @@ export const INITIAL_USERS: UserSession[] = [
     rtRw: '03/01',
     nik: '3516015508850002',
     ktpUploaded: true,
+    kkUploaded: true,
     houseUploaded: true,
+    selfieKtpUploaded: true,
+    livenessBlinkPassed: true,
     shopName: 'Warung Bu Slamet',
     shopCategory: 'Makanan & Olahan',
     shopPhotoUploaded: true,
@@ -127,16 +132,16 @@ export function saveRegisteredUser(newUser: UserSession): void {
 }
 
 export interface DocumentItemStatus {
-  id: 'ktp' | 'house' | 'selfie' | 'shop';
+  id: 'ktp' | 'kk' | 'selfie' | 'shop';
   name: string;
-  description: string;
+  subtitle?: string;
   isUploaded: boolean;
   previewUrl?: string;
   required: boolean;
 }
 
 /**
- * Mendapatkan status checklist setiap dokumen kependudukan
+ * Mendapatkan status checklist setiap dokumen kependudukan (Format Ramping & Minimalis)
  */
 export function getUserDocumentChecklist(user: UserSession): {
   items: DocumentItemStatus[];
@@ -150,22 +155,22 @@ export function getUserDocumentChecklist(user: UserSession): {
   const items: DocumentItemStatus[] = [
     {
       id: 'ktp',
-      name: 'Foto e-KTP Asli',
-      description: 'Foto fisik kartu tanda penduduk dengan NIK 16 digit yang terbaca jelas',
+      name: 'Foto e-KTP',
+      subtitle: 'KTP fisik asli',
       isUploaded: Boolean(user.ktpUploaded),
       required: true,
     },
     {
-      id: 'house',
-      name: 'Foto Tampak Depan Rumah',
-      description: 'Foto tampak depan rumah tempat tinggal di Desa Kejagan untuk bukti domisili RT/RW',
-      isUploaded: Boolean(user.houseUploaded),
+      id: 'kk',
+      name: 'Foto KK (Kartu Keluarga)',
+      subtitle: 'Kartu Keluarga warga Kejagan',
+      isUploaded: Boolean(user.kkUploaded || user.houseUploaded),
       required: true,
     },
     {
       id: 'selfie',
       name: 'Selfie Bawa KTP (Kedip Mata)',
-      description: 'Swafoto memegang KTP dengan verifikasi biometrik kedipan mata (Liveness Detection)',
+      subtitle: 'Tersimpan otomatis saat kedip mata',
       isUploaded: Boolean(user.selfieKtpUploaded && user.livenessBlinkPassed),
       previewUrl: user.selfieKtpImage,
       required: true,
@@ -175,8 +180,8 @@ export function getUserDocumentChecklist(user: UserSession): {
   if (isSeller) {
     items.push({
       id: 'shop',
-      name: 'Foto Warung / Tempat Usaha',
-      description: 'Foto tampak depan toko/warung UMKM desa tempat produk dijual',
+      name: 'Foto Tempat Usaha / Toko',
+      subtitle: 'Tempat usaha UMKM',
       isUploaded: Boolean(user.shopPhotoUploaded),
       required: true,
     });
@@ -200,7 +205,7 @@ export function getUserDocumentChecklist(user: UserSession): {
  */
 export function updateUserDocument(
   identifier: string,
-  docType: 'ktp' | 'house' | 'selfie' | 'shop',
+  docType: 'ktp' | 'kk' | 'selfie' | 'shop',
   data?: { previewUrl?: string }
 ): void {
   if (typeof window === 'undefined') return;
@@ -213,7 +218,8 @@ export function updateUserDocument(
     const user = current[userIndex];
     if (docType === 'ktp') {
       user.ktpUploaded = true;
-    } else if (docType === 'house') {
+    } else if (docType === 'kk') {
+      user.kkUploaded = true;
       user.houseUploaded = true;
     } else if (docType === 'selfie') {
       user.selfieKtpUploaded = true;
