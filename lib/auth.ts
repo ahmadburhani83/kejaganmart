@@ -1,6 +1,7 @@
 'use client';
 
 export type UserRole = 'pembeli' | 'penjual' | 'admin' | 'superadmin';
+export type VerificationStatus = 'verified' | 'pending_admin' | 'incomplete';
 
 export interface UserSession {
   id: string;
@@ -10,7 +11,16 @@ export interface UserSession {
   roleLabel: string;
   dusun?: string;
   rtRw?: string;
-  verificationStatus: 'verified' | 'pending_admin';
+  nik?: string; // 16 digit NIK KTP
+  ktpUploaded?: boolean;
+  houseUploaded?: boolean;
+  shopName?: string;
+  shopCategory?: string;
+  shopPhotoUploaded?: boolean;
+  verificationStatus: VerificationStatus;
+  rejectionReason?: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
   createdAt: string;
 }
 
@@ -26,18 +36,31 @@ export const INITIAL_USERS: UserSession[] = [
     roleLabel: 'Pembeli (Warga Desa)',
     dusun: 'Dusun Krajan',
     rtRw: '01/02',
+    nik: '3516012304900001',
+    ktpUploaded: true,
+    houseUploaded: true,
     verificationStatus: 'verified',
+    verifiedAt: '2026-01-10T08:00:00Z',
+    verifiedBy: 'Admin Desa Kejagan',
     createdAt: '2026-01-10T08:00:00Z',
   },
   {
     id: 'user-2',
-    name: 'Warung Bu Slamet',
+    name: 'Bu Slamet',
     identifier: '81298765432',
     role: 'penjual',
     roleLabel: 'Penjual (Toko UMKM Desa)',
     dusun: 'Dusun Kulon',
     rtRw: '03/01',
+    nik: '3516015508850002',
+    ktpUploaded: true,
+    houseUploaded: true,
+    shopName: 'Warung Bu Slamet',
+    shopCategory: 'Makanan & Olahan',
+    shopPhotoUploaded: true,
     verificationStatus: 'verified',
+    verifiedAt: '2026-01-12T09:00:00Z',
+    verifiedBy: 'Admin Desa Kejagan',
     createdAt: '2026-01-12T09:00:00Z',
   },
   {
@@ -99,6 +122,41 @@ export function saveRegisteredUser(newUser: UserSession): void {
 }
 
 /**
+ * Update verifikasi akun warga/toko oleh Admin Desa
+ */
+export function updateAccountVerification(
+  identifier: string,
+  newStatus: VerificationStatus,
+  adminName: string = 'Admin Desa Kejagan'
+): void {
+  if (typeof window === 'undefined') return;
+  const current = getRegisteredUsers();
+  const userIndex = current.findIndex(
+    (u) => u.identifier.toLowerCase() === identifier.toLowerCase()
+  );
+
+  if (userIndex >= 0) {
+    current[userIndex].verificationStatus = newStatus;
+    if (newStatus === 'verified') {
+      current[userIndex].verifiedAt = new Date().toISOString();
+      current[userIndex].verifiedBy = adminName;
+    }
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(current));
+
+    // Jika yang diupdate adalah user yang sedang aktif login, perbarui sesinya juga
+    const active = getCurrentSession();
+    if (active && active.identifier.toLowerCase() === identifier.toLowerCase()) {
+      active.verificationStatus = newStatus;
+      if (newStatus === 'verified') {
+        active.verifiedAt = new Date().toISOString();
+        active.verifiedBy = adminName;
+      }
+      setCurrentSession(active);
+    }
+  }
+}
+
+/**
  * Deteksi peran otomatis berdasarkan identifier (nomor WA atau username)
  */
 export function detectUserRole(identifier: string): {
@@ -144,6 +202,54 @@ export function detectUserRole(identifier: string): {
 
   // 3. Jika nomor WA atau warga biasa
   return { role: 'pembeli', roleLabel: 'Pembeli (Warga Desa)', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+}
+
+/**
+ * Validasi apakah pengguna boleh belanja
+ */
+export function canUserShop(user: UserSession | null): {
+  allowed: boolean;
+  code: 'NOT_LOGGED_IN' | 'INCOMPLETE_DOCS' | 'PENDING_ADMIN' | 'ALLOWED';
+  message: string;
+} {
+  if (!user) {
+    return {
+      allowed: false,
+      code: 'NOT_LOGGED_IN',
+      message: 'Anda wajib masuk ke akun warga sebelum memesan barang.'
+    };
+  }
+
+  // Admin dan Superadmin memiliki akses pengujian penuh
+  if (user.role === 'admin' || user.role === 'superadmin') {
+    return {
+      allowed: true,
+      code: 'ALLOWED',
+      message: 'Akses Aparatur Desa aktif.'
+    };
+  }
+
+  if (user.verificationStatus === 'incomplete') {
+    return {
+      allowed: false,
+      code: 'INCOMPLETE_DOCS',
+      message: 'Syarat pendaftaran (KTP & Foto Rumah) belum lengkap. Silakan lengkapi berkas kependudukan Anda.'
+    };
+  }
+
+  if (user.verificationStatus === 'pending_admin') {
+    return {
+      allowed: false,
+      code: 'PENDING_ADMIN',
+      message: 'Akun Anda sedang menunggu verifikasi oleh Admin Desa Kejagan. Belanja dapat dilakukan setelah berkas disetujui.'
+    };
+  }
+
+  return {
+    allowed: true,
+    code: 'ALLOWED',
+    message: 'Akun terverifikasi resmi oleh Pemerintah Desa Kejagan.'
+  };
 }
 
 /**

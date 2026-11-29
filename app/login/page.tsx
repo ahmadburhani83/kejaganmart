@@ -16,7 +16,13 @@ import {
   UserCheck,
   Clock,
   Eye,
-  EyeOff
+  EyeOff,
+  UploadCloud,
+  FileCheck,
+  Home,
+  CreditCard,
+  Building2,
+  Camera
 } from 'lucide-react';
 import {
   detectUserRole,
@@ -29,7 +35,7 @@ import {
 export default function LoginPage() {
   const router = useRouter();
 
-  // Mode: 'login' (Masuk Otomatis) atau 'register' (Daftar Mandiri)
+  // Mode: 'login' (Masuk Otomatis) atau 'register' (Daftar Mandiri Warga/Toko)
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
   // Login Form States
@@ -37,13 +43,23 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Register Form States
+  // Register Form States (Warga & Toko)
+  const [regRole, setRegRole] = useState<'pembeli' | 'penjual'>('pembeli');
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regNik, setRegNik] = useState('');
   const [regDusun, setRegDusun] = useState('Dusun Krajan');
   const [regRtRw, setRegRtRw] = useState('');
-  const [regRole, setRegRole] = useState<'pembeli' | 'penjual'>('pembeli');
   const [regPassword, setRegPassword] = useState('');
+
+  // Dokumen Syarat Warga (KTP & Foto Rumah)
+  const [ktpFileName, setKtpFileName] = useState('');
+  const [houseFileName, setHouseFileName] = useState('');
+
+  // Dokumen Syarat Toko (Nama Toko, Kategori, Foto Warung)
+  const [shopName, setShopName] = useState('');
+  const [shopCategory, setShopCategory] = useState('Sembako & Kebutuhan Harian');
+  const [shopPhotoFileName, setShopPhotoFileName] = useState('');
 
   // UI Feedback States
   const [isLoading, setIsLoading] = useState(false);
@@ -97,13 +113,16 @@ export default function LoginPage() {
         role: detection.role,
         roleLabel: detection.roleLabel,
         dusun: 'Desa Kejagan',
-        verificationStatus: detection.role === 'admin' || detection.role === 'superadmin' ? 'verified' : 'pending_admin',
+        verificationStatus:
+          detection.role === 'admin' || detection.role === 'superadmin'
+            ? 'verified'
+            : 'pending_admin',
         createdAt: new Date().toISOString(),
       };
 
       setCurrentSession(sessionUser);
       setSuccessMessage(
-        `Login berhasil! Terdeteksi otomatis sebagai: ${sessionUser.roleLabel}. Mengalihkan...`
+        `Login berhasil! Terdeteksi sebagai: ${sessionUser.roleLabel}. Mengalihkan...`
       );
 
       setTimeout(() => {
@@ -121,15 +140,35 @@ export default function LoginPage() {
     setTimeout(() => {
       setIsLoading(false);
       const cleanPhone = regPhone.trim().replace(/^0/, '').replace(/^\+62/, '');
+      const cleanNik = regNik.trim();
 
+      // Validasi Dasar
       if (!regName.trim() || !cleanPhone || !regPassword) {
         setErrorMessage('Mohon lengkapi Nama Lengkap, Nomor WhatsApp, dan Kata Sandi.');
         return;
       }
 
+      // Validasi Wajib NIK KTP
+      if (cleanNik.length < 16) {
+        setErrorMessage('NIK KTP wajib 16 digit angka kependudukan yang sah.');
+        return;
+      }
+
+      // Validasi Dokumen Warga
+      if (!ktpFileName || !houseFileName) {
+        setErrorMessage('Wajib melampirkan Foto KTP dan Foto Tampak Depan Rumah untuk verifikasi domisili desa.');
+        return;
+      }
+
+      // Validasi Khusus Toko (Penjual)
+      if (regRole === 'penjual' && (!shopName.trim() || !shopPhotoFileName)) {
+        setErrorMessage('Pendaftaran Toko wajib menyertakan Nama Toko dan Foto Tempat Usaha.');
+        return;
+      }
+
       const roleLabel =
         regRole === 'penjual'
-          ? 'Penjual (Mitra Toko UMKM Desa)'
+          ? 'Penjual (Toko UMKM Desa)'
           : 'Pembeli (Warga Desa)';
 
       const newUser: UserSession = {
@@ -140,7 +179,13 @@ export default function LoginPage() {
         roleLabel,
         dusun: regDusun,
         rtRw: regRtRw.trim() || '01/01',
-        verificationStatus: 'pending_admin', // Tetap melalui verifikasi admin desa
+        nik: cleanNik,
+        ktpUploaded: true,
+        houseUploaded: true,
+        shopName: regRole === 'penjual' ? shopName.trim() : undefined,
+        shopCategory: regRole === 'penjual' ? shopCategory : undefined,
+        shopPhotoUploaded: regRole === 'penjual' ? true : undefined,
+        verificationStatus: 'pending_admin', // Wajib verifikasi admin sebelum bisa belanja/jualan
         createdAt: new Date().toISOString(),
       };
 
@@ -148,20 +193,20 @@ export default function LoginPage() {
       setCurrentSession(newUser);
 
       setSuccessMessage(
-        `Pendaftaran mandiri berhasil! Akun langsung aktif sebagai ${roleLabel}. Verifikasi kependudukan oleh Admin Desa berlangsung dalam 1x24 jam.`
+        `Pendaftaran ${roleLabel} berhasil dikirim! Berkas KTP & Foto sedang dalam antrean verifikasi Admin Desa Kejagan. Anda dapat login untuk memantau status.`
       );
 
       setTimeout(() => {
-        router.push('/');
+        router.push('/verifikasi');
       }, 1500);
     }, 700);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-slate-50 to-emerald-50/50 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-slate-50 to-emerald-50/50 flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full mx-auto space-y-5">
         {/* BRANDING & BACK LINK */}
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-1.5">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full transition shadow-xs"
@@ -169,18 +214,18 @@ export default function LoginPage() {
             <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Katalog Belanja
           </Link>
 
-          <div className="flex items-center justify-center gap-2 pt-2">
+          <div className="flex items-center justify-center gap-2 pt-1">
             <span className="text-3xl">🏪</span>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Kejagan Mart</h1>
           </div>
           <p className="text-xs text-slate-600">
-            Desa Kejagan, Kec. Trowulan, Kab. Mojokerto
+            Sistem Kependudukan Desa Kejagan, Kec. Trowulan, Kab. Mojokerto
           </p>
         </div>
 
         {/* CARD CONTAINER */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xl shadow-emerald-950/5 space-y-5">
-          {/* MODE TOGGLE: MASUK vs DAFTAR OTOMATIS */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xl shadow-emerald-950/5 space-y-4">
+          {/* MODE TOGGLE: MASUK vs DAFTAR LENGKAP */}
           <div className="flex p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs font-bold">
             <button
               type="button"
@@ -189,14 +234,14 @@ export default function LoginPage() {
                 setErrorMessage('');
                 setSuccessMessage('');
               }}
-              className={`flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
                 mode === 'login'
                   ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <UserCheck className="w-4 h-4" />
-              <span>Masuk (Deteksi Otomatis)</span>
+              <span>Masuk Akun</span>
             </button>
             <button
               type="button"
@@ -205,251 +250,75 @@ export default function LoginPage() {
                 setErrorMessage('');
                 setSuccessMessage('');
               }}
-              className={`flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
                 mode === 'register'
                   ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Daftar Warga Baru</span>
+              <ShieldCheck className="w-4 h-4" />
+              <span>Daftar Warga / Toko</span>
             </button>
           </div>
 
           {/* FEEDBACK NOTIFICATIONS */}
           {successMessage && (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 font-medium leading-relaxed">
+            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 font-medium leading-relaxed">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {errorMessage && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5 font-medium">
+            <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5 font-medium">
               <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          {/* TAB 1: FORM MASUK (DETEKSI PERAN OTOMATIS) */}
+          {/* TAB 1: FORM MASUK OTOMATIS */}
           {mode === 'login' && (
-            <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleLoginSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1.5">
+                <label className="block text-slate-700 font-bold mb-1">
                   Nomor WhatsApp atau Username:
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                  <User className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: 081234567890 atau admin / kades"
+                    placeholder="081234567890 atau admin / kades"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="w-full bg-slate-50/80 border border-slate-300 rounded-2xl py-2.5 pl-10 pr-3.5 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 pl-9 pr-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
                   />
                 </div>
 
-                {/* LIVE AUTOMATIC ROLE DETECTION BADGE */}
+                {/* DETEKSI PERAN REALTIME */}
                 {detected && (
-                  <div className="mt-2 flex items-center gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                  <div className="mt-1.5 flex items-center gap-1.5 p-1.5 px-2 rounded-xl bg-slate-50 border border-slate-200 text-[10px]">
+                    <Sparkles className="w-3 h-3 text-emerald-600 flex-shrink-0" />
                     <span className="text-slate-600 font-medium">Peran Terdeteksi:</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold ${detected.badgeColor}`}
-                    >
+                    <span className={`px-1.5 py-0.5 rounded font-bold border ${detected.badgeColor}`}>
                       {detected.roleLabel}
                     </span>
                   </div>
                 )}
-
-                <p className="text-[10px] text-slate-500 mt-1">
-                  Sistem otomatis mendeteksi apakah Anda <strong>Pembeli</strong>, <strong>Penjual</strong>, <strong>Admin</strong>, atau <strong>Superadmin</strong>.
-                </p>
               </div>
 
-              <div>
-                <label className="block text-slate-700 font-bold mb-1.5">
-                  Kata Sandi (Password):
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-slate-50/80 border border-slate-300 rounded-2xl py-2.5 pl-10 pr-10 text-slate-900 text-xs focus:outline-none focus:border-emerald-600 focus:bg-white transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-700"
-                    aria-label="Tampilkan sandi"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
-              >
-                {isLoading ? (
-                  <span>Memverifikasi Akses...</span>
-                ) : (
-                  <>
-                    <UserCheck className="w-4 h-4" /> Masuk ke Kejagan Mart
-                  </>
-                )}
-              </button>
-
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                <p className="font-bold text-slate-800">💡 Akses Cepat untuk Pengujian:</p>
-                <ul className="space-y-0.5 text-[10px] text-slate-500 list-disc list-inside">
-                  <li><strong>Pembeli:</strong> Masukkan nomor WA warga (bebas sandi)</li>
-                  <li><strong>Penjual:</strong> Ketik <code>toko</code> atau no WA toko</li>
-                  <li><strong>Admin Verifikator:</strong> Ketik <code>admin</code> (sandi bebas)</li>
-                  <li><strong>Superadmin Kades:</strong> Ketik <code>kades</code> (sandi bebas)</li>
-                </ul>
-              </div>
-            </form>
-          )}
-
-          {/* TAB 2: FORM DAFTAR MANDIRI OTOMATIS (PEMBELI & PENJUAL) */}
-          {mode === 'register' && (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 space-y-1">
-                <p className="font-bold flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-emerald-700" /> Pendaftaran Otomatis + Verifikasi Admin
-                </p>
-                <p className="text-[10px] text-emerald-800 leading-relaxed">
-                  Pembeli maupun Penjual langsung terdaftar dan dapat login seketika. Verifikasi domisili warga dilakukan berkala oleh Admin Desa Kejagan.
-                </p>
-              </div>
-
-              {/* PILIHAN PERAN */}
-              <div>
-                <label className="block text-slate-700 font-bold mb-1.5">
-                  Pilih Peran Akun:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('pembeli')}
-                    className={`p-2.5 rounded-2xl border text-left transition flex flex-col gap-0.5 ${
-                      regRole === 'pembeli'
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <ShoppingBag className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-[11px] font-bold">Warga / Pembeli</span>
-                    </div>
-                    <span className="text-[9px] text-slate-500">Belanja sembako & pangan</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('penjual')}
-                    className={`p-2.5 rounded-2xl border text-left transition flex flex-col gap-0.5 ${
-                      regRole === 'penjual'
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <Store className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-[11px] font-bold">Penjual & Pembeli</span>
-                    </div>
-                    <span className="text-[9px] text-slate-500">Buka warung UMKM desa</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* NAMA LENGKAP */}
               <div>
                 <label className="block text-slate-700 font-bold mb-1">
-                  Nama Lengkap (Sesuai KTP):
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Ahmad Burhani"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 px-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
-                />
-              </div>
-
-              {/* NOMOR WA */}
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">
-                  Nomor WhatsApp Aktif:
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 font-bold text-xs">
-                    +62
-                  </div>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="81234567890"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value.replace(/^0/, ''))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 pl-12 pr-3 text-slate-900 text-xs font-mono font-bold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
-                  />
-                </div>
-              </div>
-
-              {/* DUSUN & RT/RW */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    Dusun di Kejagan:
-                  </label>
-                  <select
-                    value={regDusun}
-                    onChange={(e) => setRegDusun(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 px-2.5 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
-                  >
-                    <option value="Dusun Kejagan">Dusun Kejagan</option>
-                    <option value="Dusun Krajan">Dusun Krajan</option>
-                    <option value="Dusun Kulon">Dusun Kulon</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    RT / RW:
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="02/03"
-                    value={regRtRw}
-                    onChange={(e) => setRegRtRw(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 px-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white transition"
-                  />
-                </div>
-              </div>
-
-              {/* PASSWORD */}
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">
-                  Buat Kata Sandi:
+                  Kata Sandi:
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="Minimal 6 karakter"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-2xl py-2 pl-9 pr-9 text-slate-900 text-xs focus:outline-none focus:border-emerald-600 focus:bg-white transition"
                   />
                   <button
@@ -465,13 +334,305 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
+                className="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-98"
               >
                 {isLoading ? (
-                  <span>Mendaftarkan Akun Otomatis...</span>
+                  <span>Memverifikasi Akses...</span>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" /> Daftar Akun Warga Sekarang
+                    <UserCheck className="w-4 h-4" /> Masuk ke Kejagan Mart
+                  </>
+                )}
+              </button>
+
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 space-y-1">
+                <p className="font-bold flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-700" /> Aturan Belanja & Jualan Desa:
+                </p>
+                <p className="leading-relaxed text-amber-800">
+                  Warga dan Toko yang baru mendaftar wajib melengkapi syarat KTP & domisili dan disetujui Admin Desa sebelum fitur pemesanan dapat digunakan.
+                </p>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 2: FORM DAFTAR LENGKAP DENGAN SYARAT KTP & DOMISILI */}
+          {mode === 'register' && (
+            <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs">
+              {/* BANNER SYARAT WAJIB */}
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 space-y-1">
+                <p className="font-bold flex items-center gap-1.5 text-emerald-900">
+                  <Clock className="w-4 h-4 text-emerald-700" /> Syarat Wajib Pendaftaran Warga & Toko
+                </p>
+                <p className="text-[10px] text-emerald-800 leading-relaxed">
+                  Untuk keamanan transaksi, warga wajib melampirkan <strong>NIK, Foto KTP, dan Foto Rumah</strong>. Toko wajib melampirkan <strong>Foto Warung/Usaha</strong>. Belanja dan berjualan aktif setelah verifikasi admin desa disetujui.
+                </p>
+              </div>
+
+              {/* PILIHAN JENIS PENDAFTARAN */}
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Jenis Pendaftaran:
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRegRole('pembeli')}
+                    className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+                      regRole === 'pembeli'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                    <div>
+                      <p className="text-[11px] font-bold">Warga (Pembeli)</p>
+                      <p className="text-[9px] text-slate-500">Belanja kebutuhan</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setRegRole('penjual')}
+                    className={`p-2 rounded-xl border text-left transition flex items-center gap-2 ${
+                      regRole === 'penjual'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-bold shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <Store className="w-4 h-4 text-emerald-600" />
+                    <div>
+                      <p className="text-[11px] font-bold">Toko / UMKM</p>
+                      <p className="text-[9px] text-slate-500">Jualan & belanja</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* IDENTITAS PRIBADI */}
+              <div className="space-y-2 pt-1 border-t border-slate-100">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-0.5">
+                    Nama Lengkap (Sesuai KTP):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: Budi Santoso"
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-3 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5">
+                      Nomor WhatsApp:
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="081234567890"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-2.5 text-slate-900 text-xs font-mono font-bold focus:outline-none focus:border-emerald-600 focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5">
+                      NIK KTP (16 Digit):
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={16}
+                      placeholder="351601xxxxxxxxxx"
+                      value={regNik}
+                      onChange={(e) => setRegNik(e.target.value.replace(/\D/g, ''))}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-2.5 text-slate-900 text-xs font-mono font-bold focus:outline-none focus:border-emerald-600 focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* WILAYAH DUSUN */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5">
+                      Dusun di Kejagan:
+                    </label>
+                    <select
+                      value={regDusun}
+                      onChange={(e) => setRegDusun(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-2 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white"
+                    >
+                      <option value="Dusun Kejagan">Dusun Kejagan</option>
+                      <option value="Dusun Krajan">Dusun Krajan</option>
+                      <option value="Dusun Kulon">Dusun Kulon</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5">
+                      RT / RW:
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Contoh: 02/03"
+                      value={regRtRw}
+                      onChange={(e) => setRegRtRw(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 px-2.5 text-slate-900 text-xs font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* KHUSUS PENDAFTARAN TOKO */}
+              {regRole === 'penjual' && (
+                <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+                  <p className="font-bold text-[11px] text-blue-900 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-blue-700" /> Data Warung / Toko UMKM
+                  </p>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5 text-[10px]">
+                      Nama Warung / Toko:
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Toko Berkah Krajan"
+                      value={shopName}
+                      onChange={(e) => setShopName(e.target.value)}
+                      className="w-full bg-white border border-slate-300 rounded-xl py-1 px-2.5 text-slate-900 text-xs font-semibold focus:outline-none focus:border-blue-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5 text-[10px]">
+                      Kategori Usaha:
+                    </label>
+                    <select
+                      value={shopCategory}
+                      onChange={(e) => setShopCategory(e.target.value)}
+                      className="w-full bg-white border border-slate-300 rounded-xl py-1 px-2 text-slate-900 text-xs font-semibold focus:outline-none focus:border-blue-600"
+                    >
+                      <option value="Sembako & Kebutuhan Harian">Sembako & Kebutuhan Harian</option>
+                      <option value="Makanan & Kuliner Olahan">Makanan & Kuliner Olahan</option>
+                      <option value="Sayur & Hasil Tani">Sayur & Hasil Tani</option>
+                      <option value="Ternak & Perikanan">Ternak & Perikanan</option>
+                      <option value="Jasa & Kerajinan">Jasa & Kerajinan</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-0.5 text-[10px]">
+                      Unggah Foto Tempat Usaha / Warung:
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShopPhotoFileName('foto-toko-terunggah.jpg')}
+                        className={`flex-1 py-1.5 px-2 rounded-xl border border-dashed flex items-center justify-center gap-1 text-[10px] font-bold transition ${
+                          shopPhotoFileName
+                            ? 'bg-blue-100 border-blue-400 text-blue-900'
+                            : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Camera className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{shopPhotoFileName ? '✓ Foto Toko Terlampir' : 'Ambil/Unggah Foto Toko'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* UNGGAH BERKAS KTP & FOTO RUMAH */}
+              <div className="space-y-2 pt-1 border-t border-slate-100">
+                <label className="block text-slate-700 font-bold">
+                  Lampiran Syarat Kependudukan (Wajib):
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {/* Foto KTP */}
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-slate-600 font-semibold block">
+                      1. Foto e-KTP Asli:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setKtpFileName('ktp-kejagan.jpg')}
+                      className={`w-full py-2 px-2 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 text-center text-[10px] font-bold transition ${
+                        ktpFileName
+                          ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
+                          : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <CreditCard className="w-4 h-4 text-emerald-600" />
+                      <span>{ktpFileName ? '✓ KTP Terlampir' : '+ Foto KTP'}</span>
+                    </button>
+                  </div>
+
+                  {/* Foto Depan Rumah */}
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-slate-600 font-semibold block">
+                      2. Foto Depan Rumah:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHouseFileName('foto-rumah-kejagan.jpg')}
+                      className={`w-full py-2 px-2 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 text-center text-[10px] font-bold transition ${
+                        houseFileName
+                          ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
+                          : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Home className="w-4 h-4 text-emerald-600" />
+                      <span>{houseFileName ? '✓ Rumah Terlampir' : '+ Foto Rumah'}</span>
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[9px] text-slate-500">
+                  *Klik tombol di atas untuk melampirkan berkas KTP & foto rumah domisili desa.
+                </p>
+              </div>
+
+              {/* KATA SANDI */}
+              <div>
+                <label className="block text-slate-700 font-bold mb-0.5">
+                  Buat Kata Sandi:
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2 w-3.5 h-3.5 text-slate-400" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Minimal 6 karakter"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-1.5 pl-8 pr-8 text-slate-900 text-xs focus:outline-none focus:border-emerald-600 focus:bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-98"
+              >
+                {isLoading ? (
+                  <span>Mengirim Berkas Pendaftaran...</span>
+                ) : (
+                  <>
+                    <FileCheck className="w-4 h-4" /> Ajukan Pendaftaran & Berkas KYC
                   </>
                 )}
               </button>
@@ -482,9 +643,9 @@ export default function LoginPage() {
         {/* FOOTER BADGES */}
         <div className="text-center space-y-1.5 text-[11px] text-slate-500">
           <p className="flex items-center justify-center gap-1.5 font-medium">
-            <span className="text-emerald-600 font-bold">🛡️ Aman & Terenkripsi</span> • Desa Kejagan, Mojokerto
+            <span className="text-emerald-600 font-bold">🛡️ Verifikasi Resmi Kependudukan</span> • Desa Kejagan
           </p>
-          <div className="flex justify-center gap-4 text-xs font-semibold text-emerald-800 pt-1">
+          <div className="flex justify-center gap-4 text-xs font-semibold text-emerald-800 pt-0.5">
             <Link href="/privacy" className="hover:underline">Kebijakan Privasi</Link>
             <span>•</span>
             <Link href="/terms" className="hover:underline">Syarat & Ketentuan</Link>

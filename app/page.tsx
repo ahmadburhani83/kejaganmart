@@ -30,11 +30,15 @@ import {
   TrendingUp,
   Tag,
   ArrowRight,
-  Bell
+  Bell,
+  Clock,
+  AlertCircle,
+  FileCheck
 } from 'lucide-react';
 import {
   getCurrentSession,
   clearCurrentSession,
+  canUserShop,
   UserSession
 } from '@/lib/auth';
 
@@ -178,7 +182,7 @@ const SHOPEE_MENU_ICONS = [
   { id: 'ternak', name: 'Telur & Ternak', icon: '🥚', bg: 'bg-lime-50 text-lime-700 border-lime-200' },
   { id: 'flash', name: 'Kilat Desa', icon: '⚡', bg: 'bg-amber-50 text-amber-700 border-amber-200' },
   { id: 'cod', name: 'COD Tetangga', icon: '🚚', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { id: 'toko', name: 'Toko Warga', icon: '🏪', bg: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
+  { id: 'verifikasi', name: 'Status KYC', icon: '🛡️', bg: 'bg-amber-100 text-amber-800 border-amber-300' },
   { id: 'dusun', name: 'Pilih Dusun', icon: '📍', bg: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
 ];
 
@@ -195,6 +199,7 @@ export default function HomePage() {
   const [isDusunModalOpen, setIsDusunModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isLoginRequiredModalOpen, setIsLoginRequiredModalOpen] = useState(false);
+  const [isKYCBlockedModalOpen, setIsKYCBlockedModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Cart & Order State
@@ -242,10 +247,16 @@ export default function HomePage() {
 
   const flashSaleProducts = INITIAL_PRODUCTS.filter((p) => p.isFlashSale);
 
-  // Handler Tambah Keranjang dengan Proteksi Wajib Login
+  // Handler Tambah Keranjang dengan Penegakan Ketat Wajib Verifikasi Admin
   const handleAddToCart = (product: Product) => {
-    if (!currentUser) {
-      setIsLoginRequiredModalOpen(true);
+    const check = canUserShop(currentUser);
+    if (!check.allowed) {
+      if (check.code === 'NOT_LOGGED_IN') {
+        setIsLoginRequiredModalOpen(true);
+      } else {
+        // Belum lengkap atau pending admin
+        setIsKYCBlockedModalOpen(true);
+      }
       return;
     }
     setCart((prev) => [...prev, product]);
@@ -257,11 +268,16 @@ export default function HomePage() {
 
   const subtotal = cart.reduce((sum, item) => sum + item.price, 0);
 
-  // Checkout WhatsApp dengan Penegakan Wajib Login
+  // Checkout WhatsApp dengan Penegakan Ketat Wajib Verifikasi Admin
   const handleCheckoutWhatsApp = () => {
-    if (!currentUser) {
+    const check = canUserShop(currentUser);
+    if (!check.allowed) {
       setIsCartOpen(false);
-      setIsLoginRequiredModalOpen(true);
+      if (check.code === 'NOT_LOGGED_IN') {
+        setIsLoginRequiredModalOpen(true);
+      } else {
+        setIsKYCBlockedModalOpen(true);
+      }
       return;
     }
 
@@ -273,7 +289,7 @@ export default function HomePage() {
         ? 'Diantar ke Rumah (COD)\nBiaya Ongkir Toko: Menunggu penetapan oleh toko sesuai RT/RW'
         : 'Ambil Mandiri di Toko (Ongkir Rp 0 - Gratis)';
 
-    const message = `*PESANAN BARU KEJAGAN MART (SHOPEE STYLE)*\nID Order: #KM-${Date.now().toString().slice(-6)}\nPembeli: ${currentUser.name} (${currentUser.roleLabel})\nWilayah: ${currentUser.dusun || 'Desa Kejagan'}, RT/RW: ${currentUser.rtRw || '-'}\nNo. WA: +62 ${currentUser.identifier}\n\nRincian Pesanan:\n${itemsList}\n\nSubtotal: Rp ${subtotal.toLocaleString('id-ID')}\nMetode: ${methodDesc}\n----------------------------------\n*ESTIMASI TAGIHAN: Rp ${subtotal.toLocaleString('id-ID')} (+ Ongkir Toko)*\n\nMohon penjual segera mengonfirmasi pesanan. Terima kasih!`;
+    const message = `*PESANAN BARU KEJAGAN MART (TERVERIFIKASI RESMI)*\nID Order: #KM-${Date.now().toString().slice(-6)}\nPembeli: ${currentUser?.name} (${currentUser?.roleLabel})\nNIK: ${currentUser?.nik || '-'}\nWilayah: ${currentUser?.dusun || 'Desa Kejagan'}, RT/RW: ${currentUser?.rtRw || '-'}\nNo. WA: +62 ${currentUser?.identifier}\nStatus Verifikasi: Terverifikasi oleh Pemerintah Desa Kejagan ✓\n\nRincian Pesanan:\n${itemsList}\n\nSubtotal: Rp ${subtotal.toLocaleString('id-ID')}\nMetode: ${methodDesc}\n----------------------------------\n*ESTIMASI TAGIHAN: Rp ${subtotal.toLocaleString('id-ID')} (+ Ongkir Toko)*\n\nMohon penjual segera mengonfirmasi pesanan. Terima kasih!`;
 
     const encoded = encodeURIComponent(message);
     window.open(`https://wa.me/6281234567890?text=${encoded}`, '_blank');
@@ -289,7 +305,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#f5f5f5] text-slate-900 flex justify-center selection:bg-emerald-500 selection:text-white">
-      {/* MOBILE APP CONTAINER (PERSIS TAMPILAN APLIKASI HP DI TENGAH LAYAR) */}
+      {/* MOBILE APP CONTAINER */}
       <div className="w-full max-w-md bg-[#f5f5f5] min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200/70 pb-20">
         
         {/* ========================================================= */}
@@ -310,7 +326,7 @@ export default function HomePage() {
               />
               <button
                 type="button"
-                onClick={() => alert('Fitur pencarian foto produk desa segera hadir!')}
+                onClick={() => alert('Fitur kamera pencarian produk desa segera aktif!')}
                 className="text-slate-400 hover:text-emerald-700 ml-1.5"
                 title="Pencarian Kamera"
               >
@@ -332,7 +348,7 @@ export default function HomePage() {
               )}
             </button>
 
-            {/* Icon Pesan / Masuk / Profil */}
+            {/* Icon Profil / Masuk */}
             {currentUser ? (
               <button
                 onClick={() => setIsProfileModalOpen(true)}
@@ -340,7 +356,11 @@ export default function HomePage() {
                 aria-label="Profil Akun"
               >
                 <User className="w-5 h-5" />
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-lime-400 border border-emerald-800"></span>
+                <span
+                  className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full border border-emerald-800 ${
+                    currentUser.verificationStatus === 'verified' ? 'bg-lime-400' : 'bg-amber-400'
+                  }`}
+                ></span>
               </button>
             ) : (
               <Link
@@ -374,11 +394,31 @@ export default function HomePage() {
         </header>
 
         {/* ========================================================= */}
+        {/* BANNER STATUS VERIFIKASI (JIKA BELUM DIVERIFIKASI ADMIN)  */}
+        {/* ========================================================= */}
+        {currentUser && currentUser.verificationStatus !== 'verified' && (
+          <div className="mx-3 mt-2.5 p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex items-center justify-between shadow-2xs text-[11px]">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <div className="leading-tight">
+                <p className="font-bold text-[10px] text-amber-900">Menunggu Verifikasi Admin Desa</p>
+                <p className="text-[9px] text-amber-700">Wajib verifikasi KTP sebelum belanja & jualan.</p>
+              </div>
+            </div>
+            <Link
+              href="/verifikasi"
+              className="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[9px] whitespace-nowrap ml-2 shadow-xs"
+            >
+              Cek Status
+            </Link>
+          </div>
+        )}
+
+        {/* ========================================================= */}
         {/* BANNER PROMO UTAMA (SLIDER CAROUSEL SHOPEE HIJAU PUTIH)   */}
         {/* ========================================================= */}
-        <section className="px-3 pt-3">
+        <section className="px-3 pt-2.5">
           <div className="relative rounded-2xl overflow-hidden shadow-sm bg-gradient-to-r from-emerald-700 via-green-600 to-teal-700 text-white p-4">
-            {/* Dekorasi Awan & Pola Hijau */}
             <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
             
             <div className="relative z-10 space-y-1">
@@ -415,6 +455,8 @@ export default function HomePage() {
                   onClick={() => {
                     if (menu.id === 'dusun') {
                       setIsDusunModalOpen(true);
+                    } else if (menu.id === 'verifikasi') {
+                      router.push('/verifikasi');
                     } else if (menu.id === 'flash') {
                       const el = document.getElementById('flash-sale-section');
                       el?.scrollIntoView({ behavior: 'smooth' });
@@ -674,6 +716,10 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap gap-3 text-[10px] font-bold text-emerald-800 border-t border-slate-100 pt-2">
+            <Link href="/verifikasi" className="hover:underline flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Status KYC
+            </Link>
+            <span>•</span>
             <Link href="/privacy" className="hover:underline">Kebijakan Privasi</Link>
             <span>•</span>
             <Link href="/terms" className="hover:underline">Syarat & Ketentuan</Link>
@@ -719,7 +765,7 @@ export default function HomePage() {
             <span className="text-[9px] mt-0.5">Mall Desa</span>
           </button>
 
-          {/* 3. Kilat / Dusun Filter */}
+          {/* 3. Dusun Filter */}
           <button
             onClick={() => {
               setIsDusunModalOpen(true);
@@ -858,7 +904,7 @@ export default function HomePage() {
               <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 text-left space-y-1">
                 <p className="font-bold">✨ Belum punya akun?</p>
                 <p className="text-[10px] text-emerald-700">
-                  Pembeli maupun penjual dapat <strong>daftar mandiri secara instan</strong> menggunakan nomor WhatsApp.
+                  Pembeli maupun penjual dapat <strong>daftar mandiri secara instan</strong> dengan melampirkan berkas KTP & foto rumah.
                 </p>
               </div>
 
@@ -873,7 +919,7 @@ export default function HomePage() {
                   href="/login?tab=register"
                   className="w-full py-2.5 rounded-2xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-2"
                 >
-                  <Sparkles className="w-4 h-4 text-emerald-600" /> Daftar Warga Baru (Gratis)
+                  <Sparkles className="w-4 h-4 text-emerald-600" /> Daftar Warga Baru (Lengkap KTP)
                 </Link>
                 <button
                   onClick={() => setIsLoginRequiredModalOpen(false)}
@@ -887,7 +933,62 @@ export default function HomePage() {
         )}
 
         {/* ========================================================= */}
-        {/* MODAL 3: PROFIL USER & LOGOUT                             */}
+        {/* MODAL 2B: BELUM DIVERIFIKASI ADMIN (TIDAK BISA BELANJA)   */}
+        {/* ========================================================= */}
+        {isKYCBlockedModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-6 space-y-4 text-xs text-slate-800 shadow-2xl text-center">
+              <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto shadow-inner">
+                <ShieldCheck className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-base font-black text-slate-900">
+                  Belum Dapat Memesan Barang
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Sesuai regulasi resmi Desa Kejagan, warga dan toko <strong>belum bisa berbelanja</strong> sebelum berkas pendaftaran (KTP & foto rumah/toko) diverifikasi dan disetujui oleh <strong>Admin Desa</strong>.
+                </p>
+              </div>
+
+              {/* Status Box */}
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-1.5 text-[11px]">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Nama Pendaftar:</span>
+                  <span className="font-bold text-slate-900">{currentUser?.name}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">Status Akun:</span>
+                  <span className="px-2 py-0.5 rounded font-bold bg-amber-200 text-amber-900 text-[10px]">
+                    Menunggu Verifikasi Admin
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-[10px] text-slate-600 pt-1 border-t border-amber-200">
+                  <span>Berkas Kependudukan:</span>
+                  <span className="text-emerald-700 font-bold">KTP & Foto Rumah Terlampir ✓</span>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <Link
+                  href="/verifikasi"
+                  className="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20"
+                >
+                  <FileCheck className="w-4 h-4" /> Cek Status Verifikasi di Desa
+                </Link>
+                <button
+                  onClick={() => setIsKYCBlockedModalOpen(false)}
+                  className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+                >
+                  Tutup & Lanjut Lihat-Lihat
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* MODAL 3: PROFIL USER & STATUS VERIFIKASI                  */}
         {/* ========================================================= */}
         {isProfileModalOpen && currentUser && (
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
@@ -925,18 +1026,37 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center justify-between pt-1 border-t border-slate-200/80">
                   <span className="text-slate-500 text-[11px]">Verifikasi Admin Desa:</span>
-                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                    {currentUser.verificationStatus === 'verified' ? 'Terverifikasi' : 'Menunggu Verifikasi'}
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                      currentUser.verificationStatus === 'verified'
+                        ? 'text-emerald-800 bg-emerald-100 border-emerald-300'
+                        : 'text-amber-800 bg-amber-100 border-amber-300'
+                    }`}
+                  >
+                    {currentUser.verificationStatus === 'verified' ? '✓ Disetujui' : 'Menunggu Verifikasi'}
                   </span>
                 </div>
               </div>
 
-              <button
-                onClick={handleLogout}
-                className="w-full py-2.5 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs transition flex items-center justify-center gap-1.5"
-              >
-                <LogOut className="w-4 h-4" /> Keluar dari Akun (Logout)
-              </button>
+              {/* TAUTAN MENU VERIFIKASI */}
+              <div className="space-y-2">
+                <Link
+                  href="/verifikasi"
+                  className="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                  {currentUser.role === 'admin' || currentUser.role === 'superadmin'
+                    ? '🛡️ Buka Panel Antrean Verifikasi Desa'
+                    : 'Lihat Status Berkas & KYC Anda'}
+                </Link>
+
+                <button
+                  onClick={handleLogout}
+                  className="w-full py-2.5 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs transition flex items-center justify-center gap-1.5"
+                >
+                  <LogOut className="w-4 h-4" /> Keluar dari Akun (Logout)
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1051,6 +1171,16 @@ export default function HomePage() {
                     className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 mt-2 disabled:opacity-50"
                   >
                     <LogIn className="w-4 h-4" /> Masuk Akun Dulu untuk Memesan
+                  </button>
+                ) : currentUser.verificationStatus !== 'verified' ? (
+                  <button
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      setIsKYCBlockedModalOpen(true);
+                    }}
+                    className="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20 mt-2"
+                  >
+                    <ShieldCheck className="w-4 h-4" /> Akun Menunggu Verifikasi Admin
                   </button>
                 ) : (
                   <button
