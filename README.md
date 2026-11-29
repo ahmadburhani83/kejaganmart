@@ -18,6 +18,7 @@ Sistem ini memfasilitasi transaksi jual-beli sembako, makanan olahan, dan hasil 
 
 ### 1. 🛒 Pembeli (Warga Desa)
 - **Registrasi KYC Kependudukan**: Verifikasi NIK KTP, foto tampak depan rumah, dan swafoto biometrik kedipan mata (*liveness detection*).
+- **Pengecekan Dokumen Persyaratan & Fitur Upload Ulang**: Dashboard transparan di `/verifikasi` yang menampilkan checklist status masing-masing dokumen (KTP, Foto Rumah, Selfie Kedip Mata, Foto Toko) dengan progress bar kelengkapan (misal 3/3 berkas 100%) serta tombol **Upload Ulang** instan jika ada berkas yang belum terunggah atau ingin diganti.
 - **Swafoto / Selfie Bawa KTP dengan Scan Kedip Mata (Liveness Detection)**: Verifikasi biometrik keaslian wajah manusia dengan kamera HP/Webcam. Pengguna memegang KTP di dalam garis panduan, lalu mengedipkan mata secara alami. Sistem otomatis menjepret foto hanya setelah kedipan mata terdeteksi valid sebelum foto selfie disimpan ke berkas pendaftaran.
 - **Aturan Verifikasi Ketat (Wajib KTP & Foto Rumah)**: Sesuai regulasi kependudukan Desa Kejagan, warga belum bisa berbelanja sebelum melengkapi syarat KTP & foto rumah dan disetujui oleh Admin Desa. Toko juga wajib melengkapi foto tempat usaha/warung sebelum bisa berjualan.
 - **Halaman Status KYC & Panel Persetujuan Admin (`/verifikasi`)**: Halaman transparan untuk memantau status persetujuan akun, serta panel khusus bagi Admin Desa untuk menyetujui (*approve*) atau meninjau pendaftaran warga secara langsung.

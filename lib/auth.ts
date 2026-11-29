@@ -126,6 +126,121 @@ export function saveRegisteredUser(newUser: UserSession): void {
   localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updated));
 }
 
+export interface DocumentItemStatus {
+  id: 'ktp' | 'house' | 'selfie' | 'shop';
+  name: string;
+  description: string;
+  isUploaded: boolean;
+  previewUrl?: string;
+  required: boolean;
+}
+
+/**
+ * Mendapatkan status checklist setiap dokumen kependudukan
+ */
+export function getUserDocumentChecklist(user: UserSession): {
+  items: DocumentItemStatus[];
+  totalRequired: number;
+  totalUploaded: number;
+  percentage: number;
+  isAllComplete: boolean;
+} {
+  const isSeller = user.role === 'penjual';
+
+  const items: DocumentItemStatus[] = [
+    {
+      id: 'ktp',
+      name: 'Foto e-KTP Asli',
+      description: 'Foto fisik kartu tanda penduduk dengan NIK 16 digit yang terbaca jelas',
+      isUploaded: Boolean(user.ktpUploaded),
+      required: true,
+    },
+    {
+      id: 'house',
+      name: 'Foto Tampak Depan Rumah',
+      description: 'Foto tampak depan rumah tempat tinggal di Desa Kejagan untuk bukti domisili RT/RW',
+      isUploaded: Boolean(user.houseUploaded),
+      required: true,
+    },
+    {
+      id: 'selfie',
+      name: 'Selfie Bawa KTP (Kedip Mata)',
+      description: 'Swafoto memegang KTP dengan verifikasi biometrik kedipan mata (Liveness Detection)',
+      isUploaded: Boolean(user.selfieKtpUploaded && user.livenessBlinkPassed),
+      previewUrl: user.selfieKtpImage,
+      required: true,
+    },
+  ];
+
+  if (isSeller) {
+    items.push({
+      id: 'shop',
+      name: 'Foto Warung / Tempat Usaha',
+      description: 'Foto tampak depan toko/warung UMKM desa tempat produk dijual',
+      isUploaded: Boolean(user.shopPhotoUploaded),
+      required: true,
+    });
+  }
+
+  const requiredItems = items.filter((i) => i.required);
+  const uploadedCount = requiredItems.filter((i) => i.isUploaded).length;
+  const percentage = Math.round((uploadedCount / requiredItems.length) * 100);
+
+  return {
+    items,
+    totalRequired: requiredItems.length,
+    totalUploaded: uploadedCount,
+    percentage,
+    isAllComplete: uploadedCount === requiredItems.length,
+  };
+}
+
+/**
+ * Mengunggah ulang dokumen tertentu untuk pengguna
+ */
+export function updateUserDocument(
+  identifier: string,
+  docType: 'ktp' | 'house' | 'selfie' | 'shop',
+  data?: { previewUrl?: string }
+): void {
+  if (typeof window === 'undefined') return;
+  const current = getRegisteredUsers();
+  const userIndex = current.findIndex(
+    (u) => u.identifier.toLowerCase() === identifier.toLowerCase()
+  );
+
+  if (userIndex >= 0) {
+    const user = current[userIndex];
+    if (docType === 'ktp') {
+      user.ktpUploaded = true;
+    } else if (docType === 'house') {
+      user.houseUploaded = true;
+    } else if (docType === 'selfie') {
+      user.selfieKtpUploaded = true;
+      user.livenessBlinkPassed = true;
+      if (data?.previewUrl) {
+        user.selfieKtpImage = data.previewUrl;
+      }
+    } else if (docType === 'shop') {
+      user.shopPhotoUploaded = true;
+    }
+
+    // Periksa apakah status harus diset ke pending_admin jika sebelumnya incomplete
+    const checklist = getUserDocumentChecklist(user);
+    if (checklist.isAllComplete && user.verificationStatus === 'incomplete') {
+      user.verificationStatus = 'pending_admin';
+    }
+
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(current));
+
+    const active = getCurrentSession();
+    if (active && active.identifier.toLowerCase() === identifier.toLowerCase()) {
+      Object.assign(active, user);
+      setCurrentSession(active);
+    }
+  }
+}
+
 /**
  * Update verifikasi akun warga/toko oleh Admin Desa
  */

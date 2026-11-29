@@ -409,7 +409,7 @@ export default function HomePage() {
               href="/verifikasi"
               className="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[9px] whitespace-nowrap ml-2 shadow-xs"
             >
-              Cek Status
+              Cek & Upload Dokumen
             </Link>
           </div>
         )}
@@ -974,7 +974,7 @@ export default function HomePage() {
                   href="/verifikasi"
                   className="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20"
                 >
-                  <FileCheck className="w-4 h-4" /> Cek Status Verifikasi di Desa
+                  <FileCheck className="w-4 h-4" /> Cek & Upload Ulang Dokumen Persyaratan
                 </Link>
                 <button
                   onClick={() => setIsKYCBlockedModalOpen(false)}
