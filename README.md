@@ -18,6 +18,7 @@ Sistem ini memfasilitasi transaksi jual-beli sembako, makanan olahan, dan hasil 
 
 ### 1. 🛒 Pembeli (Warga Desa)
 - **Registrasi KYC Kependudukan**: Verifikasi NIK KTP, foto tampak depan rumah, dan swafoto biometrik kedipan mata (*liveness detection*).
+- **Tampilan Mobile Shopee (Hijau-Putih Desa)**: Tata letak dan struktur di ponsel menyerupai aplikasi Shopee lengkap dengan Top Header Pill, Banner Promo Carousel, 8 Bulatan Menu Ikon, Flash Sale Kilat Desa dengan Countdown Timer, Sticky Tab Feed (Rekomendasi, Terlaris, Segar Tani), Grid Produk 2 Kolom Rapat ber-badge COD & Diskon, serta 5 Ikon Bottom Navigation Bar.
 - **Wajib Login Sebelum Pesan Barang**: Memastikan keamanan transaksi antar warga dengan modal dialog autentikasi yang elegan.
 - **Navigasi Bottom Bar (Ikon Saja)**: Akses instan ke Beranda, Kategori, Dusun, Keranjang, dan Akun Profil.
 - **Filter Kategori & Tombol Masuk Berbentuk Ikon Saja**: Antarmuka bersih, ergonomis, dan modern.
