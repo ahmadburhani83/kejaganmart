@@ -14,6 +14,9 @@ export interface UserSession {
   nik?: string; // 16 digit NIK KTP
   ktpUploaded?: boolean;
   houseUploaded?: boolean;
+  selfieKtpUploaded?: boolean;
+  selfieKtpImage?: string; // Data URL foto selfie pegang KTP
+  livenessBlinkPassed?: boolean; // Lolos verifikasi kedipan mata
   shopName?: string;
   shopCategory?: string;
   shopPhotoUploaded?: boolean;
@@ -39,6 +42,8 @@ export const INITIAL_USERS: UserSession[] = [
     nik: '3516012304900001',
     ktpUploaded: true,
     houseUploaded: true,
+    selfieKtpUploaded: true,
+    livenessBlinkPassed: true,
     verificationStatus: 'verified',
     verifiedAt: '2026-01-10T08:00:00Z',
     verifiedBy: 'Admin Desa Kejagan',

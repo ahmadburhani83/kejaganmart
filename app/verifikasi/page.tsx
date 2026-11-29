@@ -18,20 +18,26 @@ import {
   Check,
   X,
   RefreshCw,
-  ShoppingBag
+  ShoppingBag,
+  Eye,
+  Camera
 } from 'lucide-react';
 import {
   getCurrentSession,
   getRegisteredUsers,
   updateAccountVerification,
+  saveRegisteredUser,
+  setCurrentSession,
   UserSession
 } from '@/lib/auth';
+import LivenessBlinkModal from '@/components/LivenessBlinkModal';
 
 export default function VerificationPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
   const [allUsers, setAllUsers] = useState<UserSession[]>([]);
   const [feedback, setFeedback] = useState('');
+  const [isLivenessModalOpen, setIsLivenessModalOpen] = useState(false);
 
   const refreshData = () => {
     const session = getCurrentSession();
@@ -143,8 +149,8 @@ export default function VerificationPage() {
                 )}
               </div>
 
-              {/* DOKUMEN TERLAMPIR */}
-              <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[10px] space-y-1">
+              {/* DOKUMEN TERLAMPIR & BIOMETRIK */}
+              <div className="p-3 rounded-2xl bg-white border border-slate-200 text-[10px] space-y-2">
                 <p className="font-bold text-slate-700">Berkas Persyaratan yang Diserahkan:</p>
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
                   <div className="flex items-center gap-1 text-emerald-700">
@@ -160,6 +166,56 @@ export default function VerificationPage() {
                       <Building2 className="w-3.5 h-3.5" />
                       <span>Foto Tempat Usaha / Toko (Terlampir)</span>
                     </div>
+                  )}
+                </div>
+
+                {/* SELFIE BAWA KTP DENGAN KEDIP MATA */}
+                <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-800 flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      Selfie Bawa KTP (Liveness Kedip Mata):
+                    </span>
+                    {currentUser.selfieKtpImage || currentUser.livenessBlinkPassed ? (
+                      <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        ✓ Kedip Valid
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                        Belum Diambil
+                      </span>
+                    )}
+                  </div>
+
+                  {currentUser.selfieKtpImage ? (
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={currentUser.selfieKtpImage}
+                          alt="Selfie KTP"
+                          className="w-10 h-10 rounded-lg object-cover border border-emerald-400 shadow-2xs"
+                        />
+                        <div>
+                          <p className="font-bold text-emerald-950">Foto Selfie KTP Terverifikasi</p>
+                          <p className="text-[9px] text-emerald-700">Kedipan mata terdeteksi otomatis</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsLivenessModalOpen(true)}
+                        className="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[10px] font-bold"
+                      >
+                        Foto Ulang
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsLivenessModalOpen(true)}
+                      className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-xs"
+                    >
+                      <Camera className="w-4 h-4" /> Buka Kamera & Scan Kedip Mata
+                    </button>
                   )}
                 </div>
               </div>
@@ -303,6 +359,28 @@ export default function VerificationPage() {
           @2026 Ahmad Burhani • Desa Kejagan
         </footer>
       </div>
+
+      {/* MODAL SCAN KEDIP MATA BIOMETRIK */}
+      <LivenessBlinkModal
+        isOpen={isLivenessModalOpen}
+        onClose={() => setIsLivenessModalOpen(false)}
+        onCaptureSuccess={(photoUrl) => {
+          if (currentUser) {
+            const updated = {
+              ...currentUser,
+              selfieKtpUploaded: true,
+              selfieKtpImage: photoUrl,
+              livenessBlinkPassed: true,
+            };
+            setCurrentUser(updated);
+            saveRegisteredUser(updated);
+            setCurrentSession(updated);
+            refreshData();
+            setFeedback('Foto selfie memegang KTP & kedipan mata berhasil disimpan!');
+            setTimeout(() => setFeedback(''), 4000);
+          }
+        }}
+      />
     </div>
   );
 }

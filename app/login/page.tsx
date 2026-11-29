@@ -31,6 +31,7 @@ import {
   getRegisteredUsers,
   UserSession
 } from '@/lib/auth';
+import LivenessBlinkModal from '@/components/LivenessBlinkModal';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -52,9 +53,11 @@ export default function LoginPage() {
   const [regRtRw, setRegRtRw] = useState('');
   const [regPassword, setRegPassword] = useState('');
 
-  // Dokumen Syarat Warga (KTP & Foto Rumah)
+  // Dokumen Syarat Warga (KTP & Foto Rumah & Selfie KTP Kedip Mata)
   const [ktpFileName, setKtpFileName] = useState('');
   const [houseFileName, setHouseFileName] = useState('');
+  const [selfieKtpDataUrl, setSelfieKtpDataUrl] = useState<string>('');
+  const [isLivenessModalOpen, setIsLivenessModalOpen] = useState(false);
 
   // Dokumen Syarat Toko (Nama Toko, Kategori, Foto Warung)
   const [shopName, setShopName] = useState('');
@@ -160,6 +163,12 @@ export default function LoginPage() {
         return;
       }
 
+      // Validasi Wajib Selfie Bawa KTP & Kedip Mata
+      if (!selfieKtpDataUrl) {
+        setErrorMessage('Wajib melakukan Scan Wajah Kedip Mata sambil memegang KTP (Liveness Detection).');
+        return;
+      }
+
       // Validasi Khusus Toko (Penjual)
       if (regRole === 'penjual' && (!shopName.trim() || !shopPhotoFileName)) {
         setErrorMessage('Pendaftaran Toko wajib menyertakan Nama Toko dan Foto Tempat Usaha.');
@@ -182,6 +191,9 @@ export default function LoginPage() {
         nik: cleanNik,
         ktpUploaded: true,
         houseUploaded: true,
+        selfieKtpUploaded: true,
+        selfieKtpImage: selfieKtpDataUrl,
+        livenessBlinkPassed: true,
         shopName: regRole === 'penjual' ? shopName.trim() : undefined,
         shopCategory: regRole === 'penjual' ? shopCategory : undefined,
         shopPhotoUploaded: regRole === 'penjual' ? true : undefined,
@@ -596,6 +608,56 @@ export default function LoginPage() {
                 <p className="text-[9px] text-slate-500">
                   *Klik tombol di atas untuk melampirkan berkas KTP & foto rumah domisili desa.
                 </p>
+
+                {/* 3. Swafoto / Selfie Bawa KTP dengan Kedip Mata (Liveness Biometrik Wajib) */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-slate-700 font-bold flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                      3. Selfie Bawa KTP (Scan Kedip Mata):
+                    </span>
+                    {selfieKtpDataUrl ? (
+                      <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        ✓ Kedip Valid
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                        Wajib Biometrik
+                      </span>
+                    )}
+                  </div>
+
+                  {!selfieKtpDataUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsLivenessModalOpen(true)}
+                      className="w-full py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/25 active:scale-98 transition"
+                    >
+                      <Camera className="w-4 h-4" /> Buka Kamera & Scan Kedip Mata
+                    </button>
+                  ) : (
+                    <div className="flex items-center justify-between p-2 rounded-2xl bg-emerald-50 border border-emerald-300">
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={selfieKtpDataUrl}
+                          alt="Selfie KTP"
+                          className="w-10 h-10 rounded-xl object-cover border border-emerald-400 shadow-2xs"
+                        />
+                        <div className="text-[10px]">
+                          <p className="font-bold text-emerald-950">Foto Selfie KTP Tersimpan</p>
+                          <p className="text-emerald-700">Liveness Kedip Mata Valid ✓</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsLivenessModalOpen(true)}
+                        className="px-2.5 py-1 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-[10px] font-bold hover:bg-emerald-100 transition"
+                      >
+                        Scan Ulang
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* KATA SANDI */}
@@ -653,6 +715,15 @@ export default function LoginPage() {
           <p className="text-[10px] text-slate-400 pt-1">@2026 Ahmad Burhani</p>
         </div>
       </div>
+
+      {/* MODAL SCAN WAJAH & KEDIP MATA BIOMETRIK */}
+      <LivenessBlinkModal
+        isOpen={isLivenessModalOpen}
+        onClose={() => setIsLivenessModalOpen(false)}
+        onCaptureSuccess={(photoUrl) => {
+          setSelfieKtpDataUrl(photoUrl);
+        }}
+      />
     </div>
   );
 }
